@@ -1,0 +1,21 @@
+<h1 id="foo">Foo</h1>
+
+<p><img src="a.png" alt="Foo" id="foo-2" /></p>
+
+<table>
+<caption id="foo-1">Foo table</caption>
+<col />
+<col />
+<thead>
+<tr>
+	<th>Item</th>
+	<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>Tea</td>
+	<td>1</td>
+</tr>
+</tbody>
+</table>

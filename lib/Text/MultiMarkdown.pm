@@ -517,7 +517,7 @@ sub _CleanUpRunData {
     # one article (e.g. an index page that shows the N most recent
     # articles):
     $self->{_crossrefs}   = {};
-    $self->{_heading_ids} = {}; # ids already given to headings
+    $self->{_used_ids}    = {}; # ids already given to headings, images, tables
     $self->{_footnotes}   = {};
     $self->{_references}  = {};
     $self->{_used_footnotes}  = []; # Why do we need 2 data structures for footnotes? FIXME
@@ -707,14 +707,9 @@ sub _GenerateHeader {
     my $header = $self->_RunSpanGamut($id);
 
     if ($label ne '') {
-        # Add -1, -2, ... to a label an earlier heading already used,
-        # so every heading id is unique. A cross-reference that uses
-        # the heading text still goes to the first such heading.
-        my $unique = $label;
-        my $count  = 0;
-        $unique = $label . '-' . ++$count
-            while exists $self->{_heading_ids}{$unique};
-        $self->{_heading_ids}{$unique} = 1;
+        # A cross-reference that uses the heading text still goes to
+        # the first heading with that label.
+        my $unique = $self->_UniqueId($label);
 
         $self->{_crossrefs}{$unique} = "#$unique";
         $self->{_titles}{$unique} = $header;
@@ -829,6 +824,7 @@ sub _GenerateImage {
 
     if (defined $alt_text && length $alt_text) {
         my $label = $self->_Header2Label($alt_text);
+        $label = $self->_UniqueId($label) if $self->{img_ids} && $label ne '';
         $self->{_crossrefs}{$label} = "#$label";
         $attributes .= $self->{img_ids} ? qq{ id="$label"} : '';
     }
@@ -1091,6 +1087,20 @@ sub _Header2Label {
 	return $self->_id_handler->($label);
 }
 
+# Return $label, or $label with -1, -2, ... appended if an earlier
+# heading, image or table already has that id. Records the result.
+sub _UniqueId {
+    my ($self, $label) = @_;
+
+    my $unique = $label;
+    my $count  = 0;
+    $unique = $label . '-' . ++$count
+        while exists $self->{_used_ids}{$unique};
+    $self->{_used_ids}{$unique} = 1;
+
+    return $unique;
+}
+
 sub _Id2Footnote {
     # Since we prepend "fn:", we can allow leading digits in footnotes
     my ($self, $id) = @_;
@@ -1286,6 +1296,7 @@ sub _DoTables {
             if (defined $3) {
                 # add caption id to cross-ref list
                 my $table_id = $self->_Header2Label($3);
+                $table_id = $self->_UniqueId($table_id) if $table_id ne '';
                 $result .= qq{<caption id="$table_id">} . $self->_RunSpanGamut($1). "</caption>\n";
 
                 $self->{_crossrefs}{$table_id} = "#$table_id";

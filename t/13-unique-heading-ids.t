@@ -70,6 +70,65 @@ subtest 'ids reset between documents' => sub {
 	is_deeply \@second, [ 'foo' ], 'second document starts over';
 	};
 
+subtest 'images with the same alt text' => sub {
+	my $markdown = <<'MARKDOWN';
+![Foo](a.png)
+
+![Foo](b.png)
+MARKDOWN
+
+	my $html = $class->new->markdown($markdown);
+	is_deeply [ tag_ids($html, 'img') ], [ qw(foo foo-1) ], 'image ids are unique';
+	};
+
+subtest 'heading and image with the same text' => sub {
+	my $markdown = <<'MARKDOWN';
+# Foo
+
+![Foo](a.png)
+MARKDOWN
+
+	my $html = $class->new->markdown($markdown);
+	is_deeply [ tag_ids($html, 'h1')  ], [ 'foo' ],   'heading keeps the label';
+	is_deeply [ tag_ids($html, 'img') ], [ 'foo-1' ], 'image gets a suffix';
+	};
+
+subtest 'tables with the same caption label' => sub {
+	my $markdown = <<'MARKDOWN';
+[Prices][prices]
+| Item | Cost |
+| ---- | ---- |
+| Tea  | 1    |
+
+[More prices][prices]
+| Item | Cost |
+| ---- | ---- |
+| Milk | 2    |
+MARKDOWN
+
+	my $html = $class->new->markdown($markdown);
+	is_deeply [ tag_ids($html, 'caption') ], [ qw(prices prices-1) ], 'caption ids are unique';
+	};
+
+subtest 'images without ids do not use up labels' => sub {
+	my $markdown = <<'MARKDOWN';
+# Foo
+
+![Foo](a.png)
+
+# Foo
+MARKDOWN
+
+	my $html = $class->new( img_ids => 0 )->markdown($markdown);
+	is_deeply [ tag_ids($html, 'h1')  ], [ qw(foo foo-1) ], 'heading ids';
+	is_deeply [ tag_ids($html, 'img') ], [ ],               'no image ids';
+	};
+
+sub tag_ids {
+	my( $html, $tag ) = @_;
+	return $html =~ m/<$tag\b[^>]*?\bid="([^"]*)"/g;
+	}
+
 sub heading_ids {
 	my( $markdown ) = @_;
 	my $html = $class->new->markdown($markdown);

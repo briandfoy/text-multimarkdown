@@ -1,0 +1,35 @@
+<table>
+<caption id="prices">Prices</caption>
+<col />
+<col />
+<thead>
+<tr>
+	<th>Item</th>
+	<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>Tea</td>
+	<td>1</td>
+</tr>
+</tbody>
+</table>
+
+<table>
+<caption id="prices-1">More prices</caption>
+<col />
+<col />
+<thead>
+<tr>
+	<th>Item</th>
+	<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>Milk</td>
+	<td>2</td>
+</tr>
+</tbody>
+</table>

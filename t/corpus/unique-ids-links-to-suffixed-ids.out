@@ -1,0 +1,41 @@
+<p><img src="a.png" alt="Foo" id="foo" /></p>
+
+<p><img src="b.png" alt="Foo" id="foo-1" /></p>
+
+<table>
+<caption id="prices">Prices</caption>
+<col />
+<col />
+<thead>
+<tr>
+	<th>Item</th>
+	<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>Tea</td>
+	<td>1</td>
+</tr>
+</tbody>
+</table>
+
+<table>
+<caption id="prices-1">More prices</caption>
+<col />
+<col />
+<thead>
+<tr>
+	<th>Item</th>
+	<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>Milk</td>
+	<td>2</td>
+</tr>
+</tbody>
+</table>
+
+<p>See <a href="#foo-1">the second picture</a> and <a href="#prices-1" title="More prices">the second table</a>.</p>
