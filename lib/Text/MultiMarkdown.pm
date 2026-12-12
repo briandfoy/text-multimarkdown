@@ -517,6 +517,7 @@ sub _CleanUpRunData {
     # one article (e.g. an index page that shows the N most recent
     # articles):
     $self->{_crossrefs}   = {};
+    $self->{_heading_ids} = {}; # ids already given to headings
     $self->{_footnotes}   = {};
     $self->{_references}  = {};
     $self->{_used_footnotes}  = []; # Why do we need 2 data structures for footnotes? FIXME
@@ -706,9 +707,18 @@ sub _GenerateHeader {
     my $header = $self->_RunSpanGamut($id);
 
     if ($label ne '') {
-        $self->{_crossrefs}{$label} = "#$label";
-        $self->{_titles}{$label} = $header;
-        $label = qq{ id="$label"};
+        # Add -1, -2, ... to a label an earlier heading already used,
+        # so every heading id is unique. A cross-reference that uses
+        # the heading text still goes to the first such heading.
+        my $unique = $label;
+        my $count  = 0;
+        $unique = $label . '-' . ++$count
+            while exists $self->{_heading_ids}{$unique};
+        $self->{_heading_ids}{$unique} = 1;
+
+        $self->{_crossrefs}{$unique} = "#$unique";
+        $self->{_titles}{$unique} = $header;
+        $label = qq{ id="$unique"};
     }
 
     return "<h$level$label>$header</h$level>\n\n";
