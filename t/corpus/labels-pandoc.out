@@ -1,0 +1,3 @@
+<h2 id="completely-different-label">Some title</h2>
+
+<p>See <a href="#completely-different-label" title="Some title">this section</a>.</p>

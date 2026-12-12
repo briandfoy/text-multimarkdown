@@ -1,0 +1,2 @@
+Duplicate id "prices" for table "prices" at line 10, already used by table "prices" at line 5. Using "prices-1".
+Duplicate id "foo" for image "Foo" at line 3, already used by image "Foo" at line 1. Using "foo-1".

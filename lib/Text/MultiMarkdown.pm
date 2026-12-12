@@ -137,6 +137,22 @@ Turn off for compatibility with the original markdown.
 Controls whether spaces in headings should be rendered as "-" characters
 in the heading ids (for compatibility with GitHub markdown, and others)
 
+=item heading_labels
+
+If true, a heading can set its own id with a label at the end of the
+heading text, in either the pandoc and GitHub form or the
+MultiMarkdown form:
+
+    ## Some title {#some-label}
+    ## Some title [some-label]
+
+The label is removed from the heading text, cleaned up like any other
+label, and used as the id and for cross-references such as
+C<[see this][some-label]>. A trailing C<[id]> that finishes a
+reference link, as in C<[text][id]>, is not a label. A labelled
+heading gets an id even when C<heading_ids> is false. The default is
+false.
+
 =item img_ids
 
 Controls if C<img> tags generated have an id attribute. Defaults to true.
@@ -167,6 +183,14 @@ C<transliterated_ids> when true. The default is false.
 =item use_metadata
 
 Controls the metadata options below.
+
+=item warn_duplicate_ids
+
+Headings, images and table captions never share an id: when one would
+get an id that is already in use, it gets C<-1>, C<-2>, and so on
+added. If this is true, each of those also issues a warning that names
+both and, when it can find them, their input line numbers. The default
+is true.
 
 =back
 
@@ -243,6 +267,8 @@ BEGIN {
 	bibliography_title         => 'Bibliography',
 	self_url                   => '',
 	heading_ids_spaces_to_dash => '',
+	heading_labels             => 0,
+	warn_duplicate_ids         => 1,
 	);
 
 }
@@ -518,6 +544,7 @@ sub _CleanUpRunData {
     # articles):
     $self->{_crossrefs}   = {};
     $self->{_used_ids}    = {}; # ids already given to headings, images, tables
+    $self->{_source_seen} = {}; # occurrence counts, to find source lines
     $self->{_footnotes}   = {};
     $self->{_references}  = {};
     $self->{_used_footnotes}  = []; # Why do we need 2 data structures for footnotes? FIXME
@@ -538,6 +565,9 @@ sub _Markdown {
 #
 # Can't think of any good way to make this inherit from the Markdown version as ordering is so important, so I've left it.
     my ($self, $text) = @_;
+
+    # Keep the original lines so warnings can give line numbers
+    $self->{_source_lines} = [ split /\r\n|\r|\n/, $text ];
 
     $text = $self->_CleanUpDoc($text);
 
@@ -703,16 +733,29 @@ sub _DoDefinitionLists {
 sub _GenerateHeader {
     my ($self, $level, $id) = @_;
 
-    my $label = $self->{heading_ids} ? $self->_Header2Label($id) : '';
+    my $source   = $id;  # the heading text as written, for warnings
+    my $explicit = $self->{heading_labels} ? $self->_StripHeadingLabel(\$id) : undef;
+
+    my $label = defined $explicit    ? $self->_Header2Label($explicit)
+              : $self->{heading_ids} ? $self->_Header2Label($id)
+              :                        '';
     my $header = $self->_RunSpanGamut($id);
 
     if ($label ne '') {
         # A cross-reference that uses the heading text still goes to
         # the first heading with that label.
-        my $unique = $self->_UniqueId($label);
+        my $unique = $self->_UniqueId($label, heading => $source);
 
         $self->{_crossrefs}{$unique} = "#$unique";
         $self->{_titles}{$unique} = $header;
+
+        # [Heading text][] still works for a labelled heading, unless
+        # an earlier heading already has that text's label.
+        if (defined $explicit) {
+            my $text_label = $self->_Header2Label($id);
+            $self->{_crossrefs}{$text_label} = "#$unique"
+                unless exists $self->{_crossrefs}{$text_label};
+        }
         $label = qq{ id="$unique"};
     }
 
@@ -824,7 +867,7 @@ sub _GenerateImage {
 
     if (defined $alt_text && length $alt_text) {
         my $label = $self->_Header2Label($alt_text);
-        $label = $self->_UniqueId($label) if $self->{img_ids} && $label ne '';
+        $label = $self->_UniqueId($label, image => $alt_text) if $self->{img_ids} && $label ne '';
         $self->{_crossrefs}{$label} = "#$label";
         $attributes .= $self->{img_ids} ? qq{ id="$label"} : '';
     }
@@ -1089,16 +1132,88 @@ sub _Header2Label {
 
 # Return $label, or $label with -1, -2, ... appended if an earlier
 # heading, image or table already has that id. Records the result.
+# $kind and $text say where the id came from, for warnings.
 sub _UniqueId {
-    my ($self, $label) = @_;
+    my ($self, $label, $kind, $text) = @_;
+
+    $text =~ s/\s+\z//;
+    my $what = { kind => $kind, text => $text,
+                 n    => ++$self->{_source_seen}{$kind}{$text} };
 
     my $unique = $label;
     my $count  = 0;
     $unique = $label . '-' . ++$count
         while exists $self->{_used_ids}{$unique};
-    $self->{_used_ids}{$unique} = 1;
+
+    if ($unique ne $label && $self->{warn_duplicate_ids}) {
+        warn sprintf qq{Duplicate id "%s" for %s, already used by %s. Using "%s".\n},
+            $label, $self->_DescribeSource($what),
+            $self->_DescribeSource($self->{_used_ids}{$label}), $unique;
+    }
+    $self->{_used_ids}{$unique} = $what;
 
     return $unique;
+}
+
+# With heading_labels, remove a trailing {#label} or [label] from the
+# heading text and return the label, or undef if there isn't one. A
+# trailing [id] that finishes a reference link, as in [text][id], is
+# not a label.
+sub _StripHeadingLabel {
+    my ($self, $text_ref) = @_;
+
+    return $1 if $$text_ref =~ s/[ \t]*\{#([^}\s]+)\}[ \t]*\z//;
+    return undef if $$text_ref =~ m/\][ ]?\[[^\]]*\][ \t]*\z/;
+    return $2 if $$text_ref =~ s/(\S)[ \t]*\[([^\]]+)\][ \t]*\z/$1/;
+    return undef;
+}
+
+# Describe where an id came from, such as: heading "Foo" at line 3
+sub _DescribeSource {
+    my ($self, $what) = @_;
+
+    my $line = $self->_SourceLine($what);
+    return qq{$what->{kind} "$what->{text}"}
+        . (defined $line ? " at line $line" : '');
+}
+
+# Find the input line for the nth heading, image or table caption with
+# this text. Returns undef if it isn't there, or if the same heading
+# text appears in both atx and setext styles, since those are not
+# processed in document order.
+sub _SourceLine {
+    my ($self, $what) = @_;
+
+    my @lines = @{ $self->{_source_lines} || [] };
+    (my $text = $what->{text}) =~ s/&quot;/"/g;
+    my $t = quotemeta $text;
+
+    my (@found, %styles);
+    foreach my $i (0 .. $#lines) {
+        my $line = $lines[$i];
+        my $next = defined $lines[$i + 1] ? $lines[$i + 1] : '';
+
+        if ($what->{kind} eq 'heading') {
+            if ($line =~ /^[ ]{0,3}#{1,6}[ \t]*$t[ \t]*#*[ \t]*\z/) {
+                push @found, $i + 1;
+                $styles{atx} = 1;
+            }
+            elsif ($line =~ /^$t[ \t]*\z/ && $next =~ /^(?:=+|-+)[ \t]*\z/) {
+                push @found, $i + 1;
+                $styles{setext} = 1;
+            }
+        }
+        elsif ($what->{kind} eq 'image') {
+            push @found, $i + 1 if $line =~ /!\[$t\]/;
+        }
+        elsif ($what->{kind} eq 'table') {
+            push @found, $i + 1
+                if $line =~ /^[ ]{0,3}\[[^\]]*\][ \t]*\[[ \t]*$t[ \t]*\]/;
+        }
+    }
+
+    return undef if keys %styles > 1;
+    return $found[ $what->{n} - 1 ];
 }
 
 sub _Id2Footnote {
@@ -1296,7 +1411,7 @@ sub _DoTables {
             if (defined $3) {
                 # add caption id to cross-ref list
                 my $table_id = $self->_Header2Label($3);
-                $table_id = $self->_UniqueId($table_id) if $table_id ne '';
+                $table_id = $self->_UniqueId($table_id, table => $3) if $table_id ne '';
                 $result .= qq{<caption id="$table_id">} . $self->_RunSpanGamut($1). "</caption>\n";
 
                 $self->{_crossrefs}{$table_id} = "#$table_id";

@@ -4,6 +4,9 @@ use Test::More;
 
 my $class = 'Text::MultiMarkdown';
 
+# t/corpus checks these warnings; keep this file quiet
+$SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /\ADuplicate id / };
+
 subtest 'sanity' => sub {
 	use_ok $class or BAIL_OUT("$class did not compile. Stopping");
 	};
