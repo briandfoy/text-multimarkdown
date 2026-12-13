@@ -1,0 +1,115 @@
+#!/usr/bin/perl
+use strict;
+use warnings;
+
+use File::Copy qw(copy);
+use File::Path qw(mkpath rmtree);
+use File::Spec::Functions qw(catfile);
+use FindBin qw($Bin);
+
+=encoding utf8
+
+=head1 NAME
+
+vendor-mmd7 - copy the MultiMarkdown-7 library sources into mmd7/
+
+=head1 SYNOPSIS
+
+	% perl tools/vendor-mmd7 /path/to/MultiMarkdown-7
+
+=head1 DESCRIPTION
+
+This copies the C library files from a MultiMarkdown-7 checkout into
+F<mmd7/>, replacing whatever is already there. The list of C files
+matches the C<libMultiMarkdown7> target in upstream's F<Package.swift>
+and F<CMakeLists.txt>; the command-line program (F<main.c>,
+F<getopt.c>) and the generators are left out. Every header in
+F<src/>, F<src/export/>, and F<src/import/> comes along, except
+F<getopt.h>.
+
+It also copies upstream's F<LICENSE>, uses upstream's SwiftPM
+F<src/swiftpm/private/version.h> in place of the F<version.h> that
+CMake would generate, and records the upstream commit in
+F<mmd7/UPSTREAM>.
+
+=cut
+
+my @c_files = qw(
+	mmd_core.c
+	mmd_scanner.c
+	mmd_line_scanner.c
+	mmd_node.c
+	mmd_node_pool.c
+	criticmarkup.c
+	transclude.c
+	toc_node.c
+	base64.c
+	char.c
+	stack.c
+	text_buffer.c
+	mmd_tokenizer.c
+	mmd_token_scanner.c
+	mmd_span_parser.c
+	mmd_utilities.c
+	mmd_parser_hand_2.c
+	read_ctx.c
+	export/assets.c
+	export/dc.c
+	export/export_core.c
+	export/write_ctx.c
+	export/ast.c
+	export/docx.c
+	export/epub.c
+	export/html.c
+	export/latex.c
+	export/outline.c
+	export/textbundle.c
+	export/toc.c
+	import/outline.c
+	import/html.c
+	aho-corasick.c
+	vector_line_node.c
+	miniz.c
+	yxml.c
+	zip.c
+	);
+
+my $upstream = shift or die "usage: $0 /path/to/MultiMarkdown-7\n";
+my $src = catfile( $upstream, 'src' );
+die "$src is not a directory\n" unless -d $src;
+
+my @files = @c_files;
+foreach my $dir ( '', 'export', 'import' ) {
+	my $path = $dir eq '' ? $src : catfile( $src, $dir );
+	opendir my $dh, $path or die "Could not open $path: $!\n";
+	push @files,
+		map  { $dir eq '' ? $_ : "$dir/$_" }
+		grep { /\.h\z/ and $_ ne 'getopt.h' }
+		readdir $dh;
+	}
+
+my $dest = catfile( $Bin, '..', 'mmd7' );
+rmtree( $dest );
+mkpath( [ map { catfile( $dest, $_ ) } qw(export import) ] );
+
+foreach my $file ( sort @files ) {
+	copy( catfile( $src, $file ), catfile( $dest, $file ) )
+		or die "Could not copy $file: $!\n";
+	}
+
+copy( catfile( $upstream, 'LICENSE' ), catfile( $dest, 'LICENSE' ) )
+	or die "Could not copy LICENSE: $!\n";
+copy( catfile( $src, qw(swiftpm private version.h) ), catfile( $dest, 'version.h' ) )
+	or die "Could not copy version.h: $!\n";
+
+open my $git, '-|', 'git', '-C', $upstream, 'rev-parse', 'HEAD'
+	or die "Could not run git: $!\n";
+chomp( my $commit = <$git> );
+close $git or die "git rev-parse failed\n";
+
+open my $fh, '>', catfile( $dest, 'UPSTREAM' )
+	or die "Could not write UPSTREAM: $!\n";
+print {$fh} "https://github.com/fletcher/MultiMarkdown-7\ncommit $commit\n";
+close $fh;
+
+printf "Copied %d files from commit %s\n", scalar @files, $commit;

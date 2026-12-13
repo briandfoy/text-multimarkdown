@@ -52,6 +52,7 @@ sub ExtUtils::MM_Any::libscan {
 	}
 }
 
+use Config;
 use File::Spec::Functions qw(catfile);
 
 my $module    = __PACKAGE__;
@@ -59,6 +60,25 @@ my $module    = __PACKAGE__;
 
 my $github    = 'https://github.com/briandfoy/text-multimarkdown';
 my $main_file = catfile( 'lib', split /::/, "$module.pm" );
+
+# Text::MultiMarkdown::XS compiles the MultiMarkdown-7 C sources in
+# mmd7/ directly, without CMake. Refresh them with tools/vendor-mmd7.
+my @mmd_sources = sort map { glob "mmd7/${_}*.c" } '', 'export/', 'import/';
+my @mmd_objects = map { ( my $o = $_ ) =~ s/\.c\z/\$(OBJ_EXT)/; $o } @mmd_sources;
+
+my $is_windows = $^O eq 'MSWin32';
+my $is_msvc    = $Config{cc} =~ /\bcl(?:\.exe)?\z/i;
+
+# Some upstream files test a bare WIN32, which MSVC does not define.
+# _GNU_SOURCE exposes clock_gettime and the recursive mutex initializers.
+my @defines = $is_windows ? ( '-DWIN32' ) : ( '-D_GNU_SOURCE' );
+
+# Upstream builds with gnu11. MSVC needs /utf-8 for the library's
+# non-ASCII string literals.
+my $ccflags = $Config{ccflags} . ( $is_msvc ? ' /utf-8' : ' -std=gnu11' );
+
+# macOS has pthreads in libSystem, and Windows builds don't use them.
+my $libs = ( $is_windows or $^O eq 'darwin' ) ? '' : '-lpthread';
 
 my %WriteMakefile = (
 	'MIN_PERL_VERSION' => '5.008',
@@ -88,15 +108,28 @@ my %WriteMakefile = (
 		},
 
 	'PREREQ_PM'     => {
+		'Carp'            => '0',
 		'Digest::MD5'     => '0',
 		'Encode'          => '0',
+		'Exporter'        => '5.57',
 		'HTML::Entities'  => '0',
 		'Text::Markdown'  => '1.0.26',
 		'Text::Unidecode' => '0',
+		'XSLoader'        => '0',
 		},
+
+	'INC'     => '-Immd7 -Immd7/export -Immd7/import',
+	'DEFINE'  => join( ' ', @defines ),
+	'CCFLAGS' => $ccflags,
+	'LIBS'    => [ $libs ],
+	'OBJECT'  => join( ' ', '$(BASEEXT)$(OBJ_EXT)', 'mmd_shim$(OBJ_EXT)', @mmd_objects ),
 
 	'META_MERGE' => {
 		'meta-spec' => { version => 2 },
+		# Text::MultiMarkdown is BSD (LICENSE above, which MakeMaker
+		# adds to this list), Text::MultiMarkdown::XS is Artistic 2.0,
+		# and the bundled MultiMarkdown-7 in mmd7/ is MIT.
+		license => [ qw(artistic_2 mit) ],
 		resources => {
 			repository => {
 				type => 'git',
@@ -110,13 +143,27 @@ my %WriteMakefile = (
 			},
 		},
 
-	'clean' => { FILES => "$dist-*" },
+	'clean' => { FILES => join ' ', "$dist-*", @mmd_objects },
 	);
 
 sub arguments { \%WriteMakefile }
 
+# MakeMaker's suffix rule compiles mmd7/foo.c into ./foo.o with some
+# make programs, so each library file gets an explicit rule that names
+# its object file.
+sub MY::postamble {
+	my $out = $is_msvc ? '-Fo' : '-o ';
+	join '', map {
+		"$mmd_objects[$_] : $mmd_sources[$_]\n"
+		. "\t\$(CCCMD) \$(CCCDLFLAGS) \$(PASTHRU_DEFINE) \$(DEFINE) $out$mmd_objects[$_] $mmd_sources[$_]\n\n"
+		} 0 .. $#mmd_sources;
+	}
+
 do_it() unless caller;
 sub do_it {
+	die "No MultiMarkdown sources in mmd7/; run tools/vendor-mmd7\n"
+		unless @mmd_sources;
+
 	require File::Spec;
 	my $MM ='ExtUtils::MakeMaker';
 	my $MM_version =

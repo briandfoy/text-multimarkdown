@@ -1,5 +1,9 @@
 Revision history for Perl module Text::MultiMarkdown
 
+next
+	* Add Text::MultiMarkdown::XS, which wraps the MultiMarkdown-7 C
+	library (7.0.0-beta.2). HTML and MMD output only.
+
 1.005 2025-04-13T20:46:39Z
 	* require a newer version.pm for v5.10.1 tests
 

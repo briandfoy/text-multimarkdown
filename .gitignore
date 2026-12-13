@@ -6,6 +6,8 @@
 *.o
 *.pm.tdy
 *.bs
+*.obj
+/MultiMarkdown.c
 
 # Devel::Cover
 cover_db/
