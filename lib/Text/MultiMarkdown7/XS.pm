@@ -1,4 +1,4 @@
-package Text::MultiMarkdown::XS;
+package Text::MultiMarkdown7::XS;
 use strict;
 use warnings;
 
@@ -17,11 +17,11 @@ XSLoader::load( 'Text::MultiMarkdown', $VERSION );
 
 =head1 NAME
 
-Text::MultiMarkdown::XS - Convert MultiMarkdown with the MultiMarkdown-7 C library
+Text::MultiMarkdown7::XS - Convert MultiMarkdown with the MultiMarkdown-7 C library
 
 =head1 SYNOPSIS
 
-	use Text::MultiMarkdown::XS qw(multimarkdown);
+	use Text::MultiMarkdown7::XS qw(multimarkdown);
 
 	my $html = multimarkdown( $text );
 	my $page = multimarkdown( $text, { document => 'complete' } );
@@ -30,11 +30,11 @@ Text::MultiMarkdown::XS - Convert MultiMarkdown with the MultiMarkdown-7 C libra
 	my $html = multimarkdown( filehandle => $fh, { quotes => 'french' } );
 	my $html = multimarkdown( string     => $text );
 
-	my $mmd  = Text::MultiMarkdown::XS->new( quotes => 'french' );
+	my $mmd  = Text::MultiMarkdown7::XS->new( quotes => 'french' );
 	my $html = $mmd->convert( $text );
 	my $html = $mmd->convert( file => 'doc.md' );
 
-	my $version = Text::MultiMarkdown::XS->mmd_version;
+	my $version = Text::MultiMarkdown7::XS->mmd_version;
 
 =head1 DESCRIPTION
 

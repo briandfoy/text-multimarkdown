@@ -3,7 +3,7 @@ use warnings;
 
 use Test::More;
 
-my $class = 'Text::MultiMarkdown::XS';
+my $class = 'Text::MultiMarkdown7::XS';
 
 use_ok( $class ) or BAIL_OUT( "$class did not compile" );
 

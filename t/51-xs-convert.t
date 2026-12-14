@@ -3,7 +3,7 @@ use warnings;
 
 use Test::More;
 
-use Text::MultiMarkdown::XS qw(multimarkdown);
+use Text::MultiMarkdown7::XS qw(multimarkdown);
 
 subtest 'basic HTML' => sub {
 	my $html = multimarkdown( qq{# Title\n\nSome *emph* and "quotes".\n} );
@@ -58,8 +58,8 @@ subtest 'mmd format' => sub {
 	};
 
 subtest 'object interface' => sub {
-	my $mmd = Text::MultiMarkdown::XS->new( quotes => 'french' );
-	isa_ok( $mmd, 'Text::MultiMarkdown::XS' );
+	my $mmd = Text::MultiMarkdown7::XS->new( quotes => 'french' );
+	isa_ok( $mmd, 'Text::MultiMarkdown7::XS' );
 	is( $mmd->convert( q{"hi"} ), multimarkdown( q{"hi"}, { quotes => 'french' } ),
 		'convert matches multimarkdown with the same options' );
 	};

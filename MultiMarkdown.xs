@@ -7,7 +7,7 @@
    library's headers or frees its memory itself. */
 #include "mmd_shim.h"
 
-MODULE = Text::MultiMarkdown		PACKAGE = Text::MultiMarkdown::XS
+MODULE = Text::MultiMarkdown		PACKAGE = Text::MultiMarkdown7::XS
 
 PROTOTYPES: DISABLE
 

@@ -61,7 +61,7 @@ my $module    = __PACKAGE__;
 my $github    = 'https://github.com/briandfoy/text-multimarkdown';
 my $main_file = catfile( 'lib', split /::/, "$module.pm" );
 
-# Text::MultiMarkdown::XS compiles the MultiMarkdown-7 C sources in
+# Text::MultiMarkdown7::XS compiles the MultiMarkdown-7 C sources in
 # mmd7/ directly, without CMake. Refresh them with tools/vendor-mmd7.
 my @mmd_sources = sort map { glob "mmd7/${_}*.c" } '', 'export/', 'import/';
 my @mmd_objects = map { ( my $o = $_ ) =~ s/\.c\z/\$(OBJ_EXT)/; $o } @mmd_sources;
@@ -128,7 +128,7 @@ my %WriteMakefile = (
 	'META_MERGE' => {
 		'meta-spec' => { version => 2 },
 		# Text::MultiMarkdown is BSD (LICENSE above, which MakeMaker
-		# adds to this list), Text::MultiMarkdown::XS is Artistic 2.0,
+		# adds to this list), Text::MultiMarkdown7::XS is Artistic 2.0,
 		# and the bundled MultiMarkdown-7 in mmd7/ is MIT.
 		license => [ qw(artistic_2 mit) ],
 		resources => {

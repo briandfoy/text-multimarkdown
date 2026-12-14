@@ -3,7 +3,7 @@ use warnings;
 
 use Test::More;
 
-use Text::MultiMarkdown::XS qw(multimarkdown);
+use Text::MultiMarkdown7::XS qw(multimarkdown);
 
 sub dies_like {
 	my( $code, $pattern, $label ) = @_;
@@ -37,7 +37,7 @@ dies_like( sub { multimarkdown( 'x', { format => undef } ) },
 dies_like( sub { multimarkdown( undef ) },
 	qr/No text to convert/, 'undefined text' );
 
-dies_like( sub { Text::MultiMarkdown::XS->new( bogus => 1 ) },
+dies_like( sub { Text::MultiMarkdown7::XS->new( bogus => 1 ) },
 	qr/Unknown option\(s\): bogus/, 'new with an unknown option' );
 
 done_testing();

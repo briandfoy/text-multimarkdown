@@ -1,6 +1,6 @@
 Changes
 lib/Text/MultiMarkdown.pm
-lib/Text/MultiMarkdown/XS.pm
+lib/Text/MultiMarkdown7/XS.pm
 LICENSE
 Makefile.PL
 MANIFEST

@@ -6,7 +6,7 @@ use File::Spec::Functions qw(catfile);
 use File::Temp qw(tempdir);
 use Test::More;
 
-use Text::MultiMarkdown::XS qw(multimarkdown);
+use Text::MultiMarkdown7::XS qw(multimarkdown);
 
 sub dies_like {
 	my( $code, $pattern, $label ) = @_;
@@ -66,7 +66,7 @@ subtest 'options' => sub {
 	};
 
 subtest 'convert' => sub {
-	my $mmd = Text::MultiMarkdown::XS->new( quotes => 'french' );
+	my $mmd = Text::MultiMarkdown7::XS->new( quotes => 'french' );
 	is( $mmd->convert( $text ), $french, 'convert with the text' );
 	is( $mmd->convert( string => $text ), $french, 'convert with string' );
 	is( $mmd->convert( file => $file ), $french, 'convert with file' );
@@ -99,7 +99,7 @@ subtest 'errors' => sub {
 		qr/options in a hash reference at the end/,
 		'options as a plain list' );
 
-	my $mmd = Text::MultiMarkdown::XS->new;
+	my $mmd = Text::MultiMarkdown7::XS->new;
 	dies_like( sub { $mmd->convert( 'x', { quotes => 'french' } ) },
 		qr/convert takes no options; give them to new/,
 		'convert with options' );
@@ -126,7 +126,7 @@ subtest 'encodings' => sub {
 		is( multimarkdown( filehandle => $fh, { encoding => $encoding } ), $expected,
 			"$encoding filehandle with no layer" );
 
-		my $mmd = Text::MultiMarkdown::XS->new( encoding => $encoding );
+		my $mmd = Text::MultiMarkdown7::XS->new( encoding => $encoding );
 		is( $mmd->convert( file => $path ), $expected, "$encoding through convert" );
 		}
 	};
@@ -183,7 +183,7 @@ subtest 'encoding option' => sub {
 
 	dies_like( sub { multimarkdown( 'x', { encoding => 'bogus' } ) },
 		qr/Unknown encoding <bogus>/, 'an unknown encoding' );
-	dies_like( sub { Text::MultiMarkdown::XS->new( encoding => 'bogus' ) },
+	dies_like( sub { Text::MultiMarkdown7::XS->new( encoding => 'bogus' ) },
 		qr/Unknown encoding <bogus>/, 'new with an unknown encoding' );
 	dies_like( sub { multimarkdown( 'x', { encoding => undef } ) },
 		qr/No value for option <encoding>/, 'an undefined encoding' );
