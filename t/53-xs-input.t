@@ -1,6 +1,7 @@
 use strict;
 use warnings;
 
+use Encode qw(encode);
 use File::Spec::Functions qw(catfile);
 use File::Temp qw(tempdir);
 use Test::More;
@@ -102,6 +103,90 @@ subtest 'errors' => sub {
 	dies_like( sub { $mmd->convert( 'x', { quotes => 'french' } ) },
 		qr/convert takes no options; give them to new/,
 		'convert with options' );
+	};
+
+my %Samples = (
+	'iso-8859-1' => qq{# Caf\x{e9}\n\nNa\x{ef}ve \x{bd} r\x{e9}sum\x{e9}.\n},
+	'cp1252'     => qq{# Price\n\n\x{20ac}5 and \x{201c}curly\x{201d} quotes.\n},
+	'koi8-r'     => qq{# \x{41f}\x{440}\x{438}\x{432}\x{435}\x{442}\n\n\x{41c}\x{438}\x{440}.\n},
+	'shiftjis'   => qq{# \x{65e5}\x{672c}\n\n\x{3053}\x{3093}\x{306b}\x{3061}\x{306f}.\n},
+	);
+
+subtest 'encodings' => sub {
+	foreach my $encoding ( sort keys %Samples ) {
+		my $sample   = $Samples{$encoding};
+		my $bytes    = encode( $encoding, $sample );
+		my $path     = write_file( "$encoding.md", $bytes );
+		my $expected = multimarkdown( $sample );
+
+		is( multimarkdown( file => $path, { encoding => $encoding } ), $expected,
+			"$encoding file" );
+
+		open my $fh, '<', \$bytes or die;
+		is( multimarkdown( filehandle => $fh, { encoding => $encoding } ), $expected,
+			"$encoding filehandle with no layer" );
+
+		my $mmd = Text::MultiMarkdown::XS->new( encoding => $encoding );
+		is( $mmd->convert( file => $path ), $expected, "$encoding through convert" );
+		}
+	};
+
+my %Boms = (
+	'UTF-8'    => [ "\xEF\xBB\xBF", $utf8 ],
+	'UTF-16LE' => [ "\xFF\xFE",     encode( 'UTF-16LE', $text ) ],
+	'UTF-16BE' => [ "\xFE\xFF",     encode( 'UTF-16BE', $text ) ],
+	);
+
+subtest 'byte order marks' => sub {
+	foreach my $name ( sort keys %Boms ) {
+		my $bytes = join '', @{ $Boms{$name} };
+		my $path  = write_file( "bom-$name.md", $bytes );
+
+		# The library drops a BOM from HTML itself, but keeps it in mmd
+		# output, so this shows that the module removed it.
+		is( multimarkdown( file => $path, { format => 'mmd' } ), $text,
+			"$name file: the BOM is not part of the text" );
+
+		is( multimarkdown( file => $path ), $expected, "$name file with a BOM" );
+		is( multimarkdown( file => $path, { encoding => 'iso-8859-1' } ), $expected,
+			"$name file: the BOM overrides the encoding option" );
+
+		open my $fh, '<', \$bytes or die;
+		is( multimarkdown( filehandle => $fh ), $expected,
+			"$name filehandle with a BOM" );
+		}
+
+	my $bytes = "\xEF\xBB\xBF$utf8";
+	open my $fh, '<:encoding(UTF-8)', \$bytes or die;
+	is( multimarkdown( filehandle => $fh, { format => 'mmd' } ), $text,
+		'a BOM through an :encoding layer is dropped' );
+	};
+
+subtest 'UTF-16 without a BOM' => sub {
+	foreach my $name ( qw(UTF-16LE UTF-16BE) ) {
+		my $path = write_file( "nobom-$name.md", encode( $name, $text ) );
+		is( multimarkdown( file => $path, { encoding => $name } ), $expected,
+			"$name file named by the encoding option" );
+		}
+	};
+
+subtest 'encoding option' => sub {
+	open my $raw, '<', \$utf8 or die;
+	is( multimarkdown( filehandle => $raw ), $expected,
+		'a filehandle with no layer is UTF-8 by default' );
+
+	is( multimarkdown( filehandle => utf8_handle(), { encoding => 'iso-8859-1' } ),
+		$expected, "a filehandle's own layer wins over the option" );
+
+	is( multimarkdown( string => $text, { encoding => 'iso-8859-1' } ), $expected,
+		'string ignores the option' );
+
+	dies_like( sub { multimarkdown( 'x', { encoding => 'bogus' } ) },
+		qr/Unknown encoding <bogus>/, 'an unknown encoding' );
+	dies_like( sub { Text::MultiMarkdown::XS->new( encoding => 'bogus' ) },
+		qr/Unknown encoding <bogus>/, 'new with an unknown encoding' );
+	dies_like( sub { multimarkdown( 'x', { encoding => undef } ) },
+		qr/No value for option <encoding>/, 'an undefined encoding' );
 	};
 
 done_testing();

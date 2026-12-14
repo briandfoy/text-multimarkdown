@@ -3,6 +3,7 @@ use strict;
 use warnings;
 
 use Carp qw(croak);
+use Encode ();
 use Exporter qw(import);
 use Scalar::Util qw(openhandle);
 
@@ -69,12 +70,14 @@ two, they say where the text comes from:
 
 =item file => PATH
 
-Read the file at PATH, which must be UTF-8.
+Read the file at PATH and decode it with the C<encoding> option,
+which is UTF-8 unless you say otherwise.
 
 =item filehandle => FH
 
-Read FH to the end. This uses whatever FH returns, so give it an
-C<:encoding(UTF-8)> layer if the text is not ASCII.
+Read FH to the end. If FH has its own C<:encoding> or C<:utf8>
+layer, this uses the characters it returns. Otherwise, it decodes
+what it reads with the C<encoding> option.
 
 =item string => TEXT
 
@@ -136,6 +139,16 @@ C<german>, C<german_guillemets>, C<spanish>, or C<swedish>.
 The language for the text the library adds itself, such as the
 footnote links: C<en> (the default), C<es>, C<de>, C<fr>, C<nl>,
 C<sv>, or C<he>.
+
+=item encoding
+
+The encoding of text read with C<file>, or from a C<filehandle> that
+has no decoding layer of its own. The default is C<UTF-8>, and any
+name L<Encode> recognizes works. It does not apply to text you pass
+directly or with C<string>, which is already characters.
+
+A UTF-8, UTF-16LE, or UTF-16BE byte order mark at the start of a
+file or filehandle overrides this, and it is not part of the text.
 
 =item critic
 
@@ -203,6 +216,7 @@ my %Defaults = (
 	quotes   => 'english',
 	language => 'en',
 	critic   => undef,
+	encoding => 'UTF-8',
 	map {; $_ => 0 } keys %Flags,
 	);
 
@@ -220,19 +234,21 @@ sub _lowest_bit {
 
 sub new {
 	my( $class, %args ) = @_;
-	bless { options => _options( %args ) }, $class;
+	my( $options, $encoding ) = _options( %args );
+	bless { options => $options, encoding => $encoding }, $class;
 	}
 
 sub convert {
 	my $self = shift;
 	croak "convert takes no options; give them to new"
 		if ref $_[-1] eq 'HASH';
-	_run( _input( @_ ), $self->{options} );
+	_run( _input( $self->{encoding}, @_ ), $self->{options} );
 	}
 
 sub multimarkdown {
-	my $options = ( @_ and ref $_[-1] eq 'HASH' ) ? pop : {};
-	_run( _input( @_ ), _options( %$options ) );
+	my $args = ( @_ and ref $_[-1] eq 'HASH' ) ? pop : {};
+	my( $options, $encoding ) = _options( %$args );
+	_run( _input( $encoding, @_ ), $options );
 	}
 
 my %Sources = (
@@ -241,8 +257,10 @@ my %Sources = (
 	string     => sub { $_[0] },
 	);
 
-# One argument is the text. Two are a source and its value.
+# After the encoding, one argument is the text. Two are a source and
+# its value.
 sub _input {
+	my $encoding = shift;
 	return $_[0] if @_ == 1;
 
 	my $sources = join ', ', sort keys %Sources;
@@ -255,25 +273,60 @@ sub _input {
 		unless defined $source and exists $Sources{$source};
 	croak "No value for <$source>" unless defined $value;
 
-	return $Sources{$source}->( $value );
+	return $Sources{$source}->( $value, $encoding );
+	}
+
+# A byte order mark says what the encoding is, whatever the option
+# says, and is not part of the text.
+my @Boms = (
+	[ "\xEF\xBB\xBF" => 'UTF-8'    ],
+	[ "\xFF\xFE"     => 'UTF-16LE' ],
+	[ "\xFE\xFF"     => 'UTF-16BE' ],
+	);
+
+# Returns the text, or undef if the bytes are not valid, and the
+# encoding it used.
+sub _decode {
+	my( $encoding, $bytes ) = @_;
+	foreach my $bom ( @Boms ) {
+		my( $mark, $name ) = @$bom;
+		next unless substr( $bytes, 0, length $mark ) eq $mark;
+		substr( $bytes, 0, length $mark, '' );
+		$encoding = $name;
+		last;
+		}
+	my $text = eval { Encode::decode( $encoding, $bytes, Encode::FB_CROAK ) };
+	return ( $text, $encoding );
 	}
 
 sub _read_file {
-	my( $file ) = @_;
+	my( $file, $encoding ) = @_;
 	open my $fh, '<:raw', $file or croak "Could not open <$file>: $!";
-	my $text = do { local $/; <$fh> };
-	croak "Could not read <$file>: $!" unless defined $text;
-	utf8::decode( $text ) or croak "<$file> is not UTF-8";
+	my $bytes = do { local $/; <$fh> };
+	croak "Could not read <$file>: $!" unless defined $bytes;
+	my( $text, $used ) = _decode( $encoding, $bytes );
+	croak "<$file> is not $used" unless defined $text;
 	return $text;
 	}
 
 sub _read_filehandle {
-	my( $fh ) = @_;
+	my( $fh, $encoding ) = @_;
 	croak "The value for <filehandle> is not an open filehandle"
 		unless defined openhandle( $fh );
 	my $text = do { local $/; <$fh> };
 	croak "Could not read from the filehandle: $!" unless defined $text;
-	return $text;
+
+	# A handle with its own decoding layer already returns characters,
+	# but it leaves a byte order mark in them.
+	if( grep { /\A(?:encoding|utf8)\b/ } PerlIO::get_layers( $fh ) ) {
+		$text =~ s/\A\x{FEFF}//;
+		return $text;
+		}
+
+	my( $decoded, $used ) = _decode( $encoding, $text );
+	croak "The text from the filehandle is not $used"
+		unless defined $decoded;
+	return $decoded;
 	}
 
 sub mmd_version { _mmd_version() }
@@ -292,6 +345,10 @@ sub _options {
 	my @unknown = sort grep { ! exists $Defaults{$_} } keys %args;
 	croak "Unknown option(s): @unknown" if @unknown;
 
+	croak "No value for option <encoding>" unless defined $args{encoding};
+	croak "Unknown encoding <$args{encoding}>"
+		unless Encode::find_encoding( $args{encoding} );
+
 	my $options =
 		  _choice( 'format',   $args{format},   \%Formats )
 		| _choice( 'quotes',   $args{quotes},   \%Quotes    ) << $Quote_shift
@@ -305,7 +362,7 @@ sub _options {
 		$options |= $Flags{$flag} if $args{$flag};
 		}
 
-	return $options;
+	return ( $options, $args{encoding} );
 	}
 
 sub _run {
