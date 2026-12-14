@@ -13,9 +13,10 @@ use base           qw(Text::Markdown);
 use HTML::Entities qw(encode_entities);
 use Scalar::Util   qw(blessed);
 use Unicode::Normalize ();
+use Text::MultiMarkdown::Input ();
 
 our $VERSION   = '1.005';
-our @EXPORT_OK = qw(markdown multimarkdown_to_html);
+our @EXPORT_OK = qw(markdown multimarkdown multimarkdown_to_html);
 
 =encoding utf8
 
@@ -142,6 +143,16 @@ in the heading ids (for compatibility with GitHub markdown, and others)
 Controls if C<img> tags generated have an id attribute. Defaults to true.
 Turn off for compatibility with the original markdown.
 
+=item multimarkdown_version
+
+Which MultiMarkdown converts the text. With C<6> or C<7> (or a 6.x or
+7.x version), this module hands the text to L<Text::MultiMarkdown6::XS>
+or L<Text::MultiMarkdown7::XS>, which wrap the official C libraries,
+and the other options are that module's options instead of these;
+an option it doesn't know is an error. With no version, or one below
+6, this module converts the text itself, as it always has. Other
+versions are an error.
+
 =item strip_metadata
 
 If true, any metadata in the input document is removed from the output
@@ -262,7 +273,9 @@ sub new {
 
 	_process_id_handler( \%args, \%p );
 
-    my $self = { params => \%p };
+    # args keeps only what the caller gave, for the XS modules, which
+    # don't take this module's defaults
+    my $self = { params => \%p, args => { %args } };
     bless $self, ref($class) || $class;
     return $self;
 }
@@ -469,6 +482,7 @@ sub markdown {
 		} elsif ( @_ == 3 and blessed($_[0]) and ! ref $_[1] and ref $_[2] eq ref {} ) { # Case 3.2
 			my %merged = ( %{ $_[0]->{params} }, %{ $_[2] } );
 			my $new = $_[0]->new( %merged );
+			$new->{args} = { %{ $_[0]->{args} || {} }, %{ $_[2] } };
 			( $new, $_[1], $_[2] );
 		} else {
 			carp "Unrecognized arguments for markdown()";
@@ -478,7 +492,16 @@ sub markdown {
 
     $options = {} unless defined $options;
 
-	%$self = (%{ $self->{params} }, %$options, params => $self->{params});
+	my $version = exists $options->{multimarkdown_version}
+		? $options->{multimarkdown_version}
+		: $self->{params}{multimarkdown_version};
+	if ( my $module = _xs_module( $version ) ) {
+		my %xs = ( %{ $self->{args} || {} }, %$options );
+		delete $xs{multimarkdown_version};
+		return $module->can('multimarkdown')->( $text, \%xs );
+	}
+
+	%$self = (%{ $self->{params} }, %$options, params => $self->{params}, args => $self->{args});
 	$self->_CleanUpRunData($options);
 
     return $self->_Markdown($text);
@@ -496,6 +519,68 @@ form C<to_html>, which is also a better name.
 sub multimarkdown_to_html {
 	markdown(@_);
 }
+
+=item multimarkdown( TEXT [, OPTIONS ] )
+
+=item multimarkdown( SOURCE => VALUE [, OPTIONS ] )
+
+This function has the same interface as the C<multimarkdown> function
+in L<Text::MultiMarkdown7::XS>. OPTIONS is an optional hash reference.
+With one argument before it, that argument is the text. With two, they
+say where the text comes from: C<file> and a path, C<filehandle> and
+an open filehandle, or C<string> and the text. The C<encoding> option
+says how to decode a file, or a filehandle without its own decoding
+layer, and defaults to UTF-8. A byte order mark overrides it.
+
+The C<multimarkdown_version> option chooses the converter, as it does
+for C<markdown>. With 6 or 7, the other options are those of
+L<Text::MultiMarkdown6::XS> or L<Text::MultiMarkdown7::XS>. With no
+version, or one below 6, they are this module's options.
+
+	use Text::MultiMarkdown qw(multimarkdown);
+
+	my $html = multimarkdown( $text );
+	my $html = multimarkdown( file => 'doc.md', { tab_width => 2 } );
+	my $html = multimarkdown( file => 'doc.md', { multimarkdown_version => 7 } );
+
+=cut
+
+my %XS_modules = (
+	6 => 'Text::MultiMarkdown6::XS',
+	7 => 'Text::MultiMarkdown7::XS',
+	);
+
+# Returns the XS module for the version, or nothing for this module.
+sub _xs_module {
+	my( $version ) = @_;
+	return unless defined $version;
+	croak "Invalid multimarkdown_version <$version>"
+		unless $version =~ /\A([0-9]+)(?:\.[0-9]+)*\z/;
+	my $major = $1;
+	return if $major < 6;
+	my $module = $XS_modules{$major}
+		or croak "Unsupported multimarkdown_version <$version>; use 6, 7, or below 6";
+	( my $file = "$module.pm" ) =~ s{::}{/}g;
+	require $file;
+	return $module;
+	}
+
+sub multimarkdown {
+	my %options = ( @_ and ref $_[-1] eq 'HASH' ) ? %{ pop @_ } : ();
+	my $version = delete $options{multimarkdown_version};
+
+	if ( my $module = _xs_module( $version ) ) {
+		return $module->can('multimarkdown')->( @_, \%options );
+	}
+
+	my $encoding = exists $options{encoding} ? delete $options{encoding} : 'UTF-8';
+	Text::MultiMarkdown::Input::check_encoding( $encoding );
+	my $text = Text::MultiMarkdown::Input::read_text( $encoding, @_ );
+	croak "No text to convert" unless defined $text;
+
+	# The method form, so text that looks like a package name still works
+	return __PACKAGE__->new->markdown( $text, \%options );
+	}
 
 =item to_html
 

@@ -1,0 +1,196 @@
+#!/usr/bin/perl
+use strict;
+use warnings;
+
+use File::Copy qw(copy);
+use File::Path qw(mkpath rmtree);
+use File::Spec::Functions qw(catfile);
+use File::Temp qw(tempdir);
+use FindBin qw($Bin);
+
+=encoding utf8
+
+=head1 NAME
+
+vendor-mmd6 - copy the MultiMarkdown-6 library sources into mmd6/
+
+=head1 SYNOPSIS
+
+	% perl tools/vendor-mmd6 /path/to/MultiMarkdown-6
+
+=head1 DESCRIPTION
+
+This copies the C library files from a MultiMarkdown-6 checkout into
+F<mmd6/>, replacing whatever is already there. The list of C files
+matches C<src_files> in upstream's F<CMakeLists.txt>; the
+command-line program (F<main.c>, F<argtable3.c>) and the generator
+F<char_lookup.c> are left out. Every header in F<src/> comes along,
+except F<argtable3.h>.
+
+It also copies upstream's F<LICENSE>, writes the F<version.h> that
+CMake would generate, and records the upstream commit in
+F<mmd6/UPSTREAM>.
+
+MultiMarkdown 6 and 7 define many of the same global symbols, so
+they can't be linked into the same shared object as they are. This
+compiles the MultiMarkdown-6 files, lists the global symbols they
+define with C<nm>, and writes F<mmd6/mmd6_prefix.h>, which renames
+each one with an C<mmd6_> prefix. The build forces that header into
+every MultiMarkdown-6 file. Running this needs a C compiler (C<$CC>,
+or F<cc>) and F<nm>; building the distribution needs neither.
+
+=cut
+
+my @c_files = qw(
+	aho-corasick.c
+	beamer.c
+	char.c
+	critic_markup.c
+	d_string.c
+	epub.c
+	file.c
+	html.c
+	itmz.c
+	itmz-lexer.c
+	itmz-parser.c
+	itmz-reader.c
+	latex.c
+	lexer.c
+	memoir.c
+	miniz.c
+	mmd.c
+	object_pool.c
+	opendocument.c
+	opendocument-content.c
+	opml.c
+	opml-lexer.c
+	opml-parser.c
+	opml-reader.c
+	parser.c
+	rng.c
+	scanners.c
+	stack.c
+	textbundle.c
+	token.c
+	token_pairs.c
+	transclude.c
+	uuid.c
+	xml.c
+	writer.c
+	zip.c
+	);
+
+my $upstream = shift or die "usage: $0 /path/to/MultiMarkdown-6\n";
+my $src = catfile( $upstream, 'src' );
+die "$src is not a directory\n" unless -d $src;
+
+opendir my $dh, $src or die "Could not open $src: $!\n";
+my @headers = grep { /\.h\z/ and $_ ne 'argtable3.h' } readdir $dh;
+closedir $dh;
+
+my $dest = catfile( $Bin, '..', 'mmd6' );
+rmtree( $dest );
+mkpath( $dest );
+
+foreach my $file ( sort @c_files, @headers ) {
+	copy( catfile( $src, $file ), catfile( $dest, $file ) )
+		or die "Could not copy $file: $!\n";
+	}
+
+copy( catfile( $upstream, 'LICENSE' ), catfile( $dest, 'LICENSE' ) )
+	or die "Could not copy LICENSE: $!\n";
+
+open my $git, '-|', 'git', '-C', $upstream, 'rev-parse', 'HEAD'
+	or die "Could not run git: $!\n";
+chomp( my $commit = <$git> );
+close $git or die "git rev-parse failed\n";
+
+write_file( 'UPSTREAM',
+	"https://github.com/fletcher/MultiMarkdown-6\ncommit $commit\n" );
+write_file( 'version.h', version_h( catfile( $upstream, 'CMakeLists.txt' ) ) );
+write_file( 'mmd6_prefix.h', prefix_h( map { catfile( $dest, $_ ) } @c_files ) );
+
+printf "Copied %d files from commit %s\n", @c_files + @headers, $commit;
+
+sub write_file {
+	my( $name, $content ) = @_;
+	my $path = catfile( $dest, $name );
+	open my $fh, '>', $path or die "Could not write $path: $!\n";
+	print {$fh} $content;
+	close $fh;
+	}
+
+# CMake fills in templates/version.h.in from these settings.
+sub version_h {
+	my( $cmake ) = @_;
+	open my $fh, '<', $cmake or die "Could not read $cmake: $!\n";
+	my %set = map { /\A\s*set\s*\(\s*(My_Project_\w+)\s+"?([^")]*)"?\s*\)/ ? ( $1, $2 ) : () } <$fh>;
+	close $fh;
+
+	my $version = join '.', map {
+		defined $set{"My_Project_Version_$_"} ? $set{"My_Project_Version_$_"}
+			: die "No My_Project_Version_$_ in $cmake\n"
+		} qw(Major Minor Patch);
+
+	return <<"HERE";
+/* Written by tools/vendor-mmd6 in place of the version.h that CMake
+   generates from templates/version.h.in. */
+
+#ifndef FILE_LIBMULTIMARKDOWN_H
+#define FILE_LIBMULTIMARKDOWN_H
+
+#define LIBMULTIMARKDOWN_NAME "MultiMarkdown"
+
+#define LIBMULTIMARKDOWN_VERSION "$version"
+#define LIBMULTIMARKDOWN_COPYRIGHT "Copyright (c) $set{My_Project_Copyright_Date} $set{My_Project_Author}."
+
+#define LIBMULTIMARKDOWN_LICENSE "MIT; see LICENSE"
+
+#endif
+HERE
+	}
+
+# Compile each file the way the distribution does, without the prefix
+# header, and collect the global symbols they define.
+sub prefix_h {
+	my @sources = @_;
+	my $cc  = $ENV{CC} || 'cc';
+	my $tmp = tempdir( CLEANUP => 1 );
+
+	my %symbols;
+	foreach my $source ( @sources ) {
+		( my $name = ( File::Spec->splitpath( $source ) )[2] ) =~ s/\.c\z/.o/;
+		my $object = catfile( $tmp, $name );
+		system( $cc, qw(-c -std=gnu11 -D_GNU_SOURCE -DDISABLE_OBJECT_POOL),
+			'-I', $dest, '-o', $object, $source ) == 0
+			or die "Could not compile $source\n";
+
+		open my $nm, '-|', 'nm', '-g', '-P', $object
+			or die "Could not run nm: $!\n";
+		while( <$nm> ) {
+			my( $symbol, $type ) = split;
+			next unless defined $type and $type =~ /\A[A-TV-Z]\z/;
+			$symbol =~ s/\A_// if $^O eq 'darwin';
+			$symbols{$symbol}++;
+			}
+		close $nm or die "nm failed on $object\n";
+		}
+
+	my $defines = join '', map { "#define $_ mmd6_$_\n" } sort keys %symbols;
+
+	return <<"HERE";
+/* Written by tools/vendor-mmd6. Do not edit.
+
+   MultiMarkdown 6 and 7 define many of the same global symbols. The
+   build forces this header into every MultiMarkdown-6 file, and the
+   MultiMarkdown-6 shim includes it, so that all of MultiMarkdown 6's
+   globals get an mmd6_ prefix and the two libraries can share one
+   shared object. */
+
+#ifndef MMD6_PREFIX_H
+#define MMD6_PREFIX_H
+
+$defines
+#endif
+HERE
+	}
