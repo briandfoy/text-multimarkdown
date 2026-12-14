@@ -125,6 +125,7 @@ t/38-self_url.t
 t/50-xs-load.t
 t/51-xs-convert.t
 t/52-xs-options.t
+t/53-xs-input.t
 t/docs-maruku-unittest/abbreviations.html
 t/docs-maruku-unittest/abbreviations.text
 t/docs-maruku-unittest/alt.html

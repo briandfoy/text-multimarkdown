@@ -4,6 +4,7 @@ use warnings;
 
 use Carp qw(croak);
 use Exporter qw(import);
+use Scalar::Util qw(openhandle);
 
 our $VERSION   = '1.005';
 our @EXPORT_OK = qw(multimarkdown);
@@ -22,10 +23,15 @@ Text::MultiMarkdown::XS - Convert MultiMarkdown with the MultiMarkdown-7 C libra
 	use Text::MultiMarkdown::XS qw(multimarkdown);
 
 	my $html = multimarkdown( $text );
-	my $page = multimarkdown( $text, document => 'complete' );
+	my $page = multimarkdown( $text, { document => 'complete' } );
+
+	my $html = multimarkdown( file       => 'doc.md' );
+	my $html = multimarkdown( filehandle => $fh, { quotes => 'french' } );
+	my $html = multimarkdown( string     => $text );
 
 	my $mmd  = Text::MultiMarkdown::XS->new( quotes => 'french' );
 	my $html = $mmd->convert( $text );
+	my $html = $mmd->convert( file => 'doc.md' );
 
 	my $version = Text::MultiMarkdown::XS->mmd_version;
 
@@ -48,10 +54,33 @@ first. The result is also a character string.
 
 =over 4
 
-=item multimarkdown( TEXT, OPTIONS )
+=item multimarkdown( TEXT [, OPTIONS ] )
 
-Convert TEXT and return the result. OPTIONS are the key-value pairs
-described in L</Options>. You can import this function.
+=item multimarkdown( SOURCE => VALUE [, OPTIONS ] )
+
+Convert the text and return the result. OPTIONS is an optional hash
+reference of the settings described in L</Options>. You can import
+this function.
+
+With one argument before OPTIONS, that argument is the text. With
+two, they say where the text comes from:
+
+=over 4
+
+=item file => PATH
+
+Read the file at PATH, which must be UTF-8.
+
+=item filehandle => FH
+
+Read FH to the end. This uses whatever FH returns, so give it an
+C<:encoding(UTF-8)> layer if the text is not ASCII.
+
+=item string => TEXT
+
+Use TEXT, just as with the one-argument form.
+
+=back
 
 =item mmd_version
 
@@ -72,7 +101,11 @@ recognize.
 
 =item convert( TEXT )
 
-Convert TEXT with the object's options and return the result.
+=item convert( SOURCE => VALUE )
+
+Convert the text with the object's options and return the result.
+The arguments work as they do for C<multimarkdown>, but without
+OPTIONS, since the object already has them.
 
 =back
 
@@ -128,8 +161,8 @@ If true, use random IDs for headers, for the same reason.
 
 The C library can read other files while it converts: it can
 transclude files with C<{{file}}>, and it can embed or store assets
-such as images. This module never turns those features on, so
-converting a document never reads a file. The library's other output
+such as images. This module never turns those features on, so the
+only file it reads is one you give it with C<file>. The library's other output
 formats, such as LaTeX, EPUB, and DOCX, are not available yet.
 
 =cut
@@ -191,13 +224,56 @@ sub new {
 	}
 
 sub convert {
-	my( $self, $text ) = @_;
-	_run( $text, $self->{options} );
+	my $self = shift;
+	croak "convert takes no options; give them to new"
+		if ref $_[-1] eq 'HASH';
+	_run( _input( @_ ), $self->{options} );
 	}
 
 sub multimarkdown {
-	my( $text, %args ) = @_;
-	_run( $text, _options( %args ) );
+	my $options = ( @_ and ref $_[-1] eq 'HASH' ) ? pop : {};
+	_run( _input( @_ ), _options( %$options ) );
+	}
+
+my %Sources = (
+	file       => \&_read_file,
+	filehandle => \&_read_filehandle,
+	string     => sub { $_[0] },
+	);
+
+# One argument is the text. Two are a source and its value.
+sub _input {
+	return $_[0] if @_ == 1;
+
+	my $sources = join ', ', sort keys %Sources;
+	croak "Give the text, or one of $sources and its value, "
+		. "with any options in a hash reference at the end"
+		unless @_ == 2;
+
+	my( $source, $value ) = @_;
+	croak "The source must be one of: $sources"
+		unless defined $source and exists $Sources{$source};
+	croak "No value for <$source>" unless defined $value;
+
+	return $Sources{$source}->( $value );
+	}
+
+sub _read_file {
+	my( $file ) = @_;
+	open my $fh, '<:raw', $file or croak "Could not open <$file>: $!";
+	my $text = do { local $/; <$fh> };
+	croak "Could not read <$file>: $!" unless defined $text;
+	utf8::decode( $text ) or croak "<$file> is not UTF-8";
+	return $text;
+	}
+
+sub _read_filehandle {
+	my( $fh ) = @_;
+	croak "The value for <filehandle> is not an open filehandle"
+		unless defined openhandle( $fh );
+	my $text = do { local $/; <$fh> };
+	croak "Could not read from the filehandle: $!" unless defined $text;
+	return $text;
 	}
 
 sub mmd_version { _mmd_version() }

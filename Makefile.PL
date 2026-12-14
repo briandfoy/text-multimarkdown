@@ -115,6 +115,7 @@ my %WriteMakefile = (
 		'HTML::Entities'  => '0',
 		'Text::Markdown'  => '1.0.26',
 		'Text::Unidecode' => '0',
+		'Scalar::Util'    => '0',
 		'XSLoader'        => '0',
 		},
 

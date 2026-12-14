@@ -23,44 +23,44 @@ subtest 'Unicode' => sub {
 subtest 'footnotes' => sub {
 	my $text = "Text.[^1]\n\n[^1]: A note.\n";
 	like( multimarkdown( $text ), qr/class="footnote"/, 'footnotes by default' );
-	unlike( multimarkdown( $text, compatibility => 1 ), qr/class="footnote"/,
+	unlike( multimarkdown( $text, { compatibility => 1 } ), qr/class="footnote"/,
 		'no footnotes in compatibility mode' );
 	};
 
 subtest 'document' => sub {
 	my $plain    = "Hello\n";
 	my $metadata = "Title: Doc\n\nHello\n";
-	like( multimarkdown( $plain, document => 'complete' ), qr/\A<!DOCTYPE html>/,
+	like( multimarkdown( $plain, { document => 'complete' } ), qr/\A<!DOCTYPE html>/,
 		'complete forces a full document' );
 	like( multimarkdown( $metadata ), qr/<html/,
 		'auto makes a full document when there is metadata' );
-	unlike( multimarkdown( $metadata, document => 'snippet' ), qr/<html/,
+	unlike( multimarkdown( $metadata, { document => 'snippet' } ), qr/<html/,
 		'snippet forces a fragment even with metadata' );
 	};
 
 subtest 'quotes' => sub {
-	like( multimarkdown( q{"hi"}, quotes => 'french' ), qr/&#171;hi&#187;/,
+	like( multimarkdown( q{"hi"}, { quotes => 'french' } ), qr/&#171;hi&#187;/,
 		'French guillemets' );
 	};
 
 subtest 'critic' => sub {
 	my $text = 'a {++b++} c';
-	like( multimarkdown( $text, critic => 'accept' ), qr{<p>a b c</p>},
+	like( multimarkdown( $text, { critic => 'accept' } ), qr{<p>a b c</p>},
 		'accept takes the insertion' );
-	is( multimarkdown( $text, format => 'mmd', critic => 'reject' ), 'a  c',
+	is( multimarkdown( $text, { format => 'mmd', critic => 'reject' } ), 'a  c',
 		'reject drops the insertion' );
 	};
 
 subtest 'mmd format' => sub {
 	my $text = "# Title\n\nSome *emph*.\n";
-	is( multimarkdown( $text, format => 'mmd' ), $text,
+	is( multimarkdown( $text, { format => 'mmd' } ), $text,
 		'mmd returns the source unchanged' );
 	};
 
 subtest 'object interface' => sub {
 	my $mmd = Text::MultiMarkdown::XS->new( quotes => 'french' );
 	isa_ok( $mmd, 'Text::MultiMarkdown::XS' );
-	is( $mmd->convert( q{"hi"} ), multimarkdown( q{"hi"}, quotes => 'french' ),
+	is( $mmd->convert( q{"hi"} ), multimarkdown( q{"hi"}, { quotes => 'french' } ),
 		'convert matches multimarkdown with the same options' );
 	};
 
