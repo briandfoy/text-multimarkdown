@@ -144,8 +144,10 @@ subtest 'a version whose module is not installed' => sub {
 		"markdown with version $missing falls back to this module" );
 	is( scalar @warnings, 1, 'one warning' );
 	like( $warnings[0],
-		qr/Could not use Text::MultiMarkdown${missing}::XS for multimarkdown_version <$missing>/,
-		'the warning names the module and the version' );
+		qr/multimarkdown_version <$missing> needs Text::MultiMarkdown${missing}::XS, which is not installed/,
+		'the warning says the module is not installed' );
+	like( $warnings[0], qr/Install it from CPAN/, 'the warning says what to do' );
+	like( $warnings[0], qr/ignores the options meant for/, 'the warning says what is lost' );
 	like( $warnings[0], qr/at \Q$0\E line/, 'the warning is from the caller' );
 
 	@warnings = ();

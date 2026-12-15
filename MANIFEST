@@ -41,6 +41,7 @@ t/37-deflists.t
 t/38-self_url.t
 t/40-input.t
 t/60-version-dispatch.t
+t/61-xs-unavailable.t
 t/docs-maruku-unittest/abbreviations.html
 t/docs-maruku-unittest/abbreviations.text
 t/docs-maruku-unittest/alt.html

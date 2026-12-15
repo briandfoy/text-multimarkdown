@@ -76,11 +76,9 @@ only the fallback was tested.
 
 1. Install Text::MultiMarkdown6::XS and Text::MultiMarkdown7::XS
    here, then run `t/60-version-dispatch.t` again so its XS cases run.
-2. Clean up what the in-distribution XS build left behind:
-   * `.gitignore`: `*.obj` and `/MultiMarkdown.c`
-   * `MANIFEST.SKIP`: `^MultiMarkdown\.c$`, `\.o$`, `\.obj$`, `\.bs$`
-   * `XS-PLAN.md`: it still describes the XS code in this
-     distribution
+2. Done in `9523670`: cleaned up what the in-distribution XS build
+   left behind in `.gitignore` and `MANIFEST.SKIP`, and deleted
+   `XS-PLAN.md`.
 3. Decide whether `README.pod` and `script/MultiMarkdown.pl` should
    mention or support `multimarkdown_version`. Neither does now.
 4. Review `xs-mmd7` and merge it into `master`.

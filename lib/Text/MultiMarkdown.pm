@@ -175,8 +175,10 @@ or L<Text::MultiMarkdown7::XS>, which wrap the official C libraries,
 and the other options are that module's options instead of these;
 an option it doesn't know is an error. Those modules are separate
 distributions, so install the one you want. If the one for the
-version isn't installed, this module warns, once for each version,
-and converts the text itself. With no version, or one below
+version isn't installed, or doesn't load, or is too old, this module
+warns, once for each version, with what's wrong and what to install.
+Then it converts the text itself, and ignores the options meant for
+the XS module. With no version, or one below
 6, this module converts the text itself, as it always has. Other
 versions are an error.
 
@@ -575,8 +577,8 @@ version, or one below 6, they are this module's options.
 =cut
 
 my %XS_modules = (
-	6 => [ 'Text::MultiMarkdown6::XS', 'multimarkdown6' ],
-	7 => [ 'Text::MultiMarkdown7::XS', 'multimarkdown7' ],
+	6 => [ 'Text::MultiMarkdown6::XS', 'multimarkdown6', '6.001' ],
+	7 => [ 'Text::MultiMarkdown7::XS', 'multimarkdown7', '7.001' ],
 	);
 
 my %Converters;
@@ -592,16 +594,35 @@ sub _xs_converter {
 		unless $version =~ /\A([0-9]+)(?:\.[0-9]+)*\z/;
 	my $major = $1;
 	return if $major < 6;
-	my( $module, $function ) = @{ $XS_modules{$major} || [] }
+	my( $module, $function, $minimum ) = @{ $XS_modules{$major} || [] }
 		or croak "Unsupported multimarkdown_version <$version>; use 6, 7, or below 6";
 	return $Converters{$major} if exists $Converters{$major};
 
 	( my $file = "$module.pm" ) =~ s{::}{/}g;
-	my $converter = eval { require $file; 1 } && $module->can( $function );
-	carp "Could not use $module for multimarkdown_version <$version>, "
-		. "so Text::MultiMarkdown converts the text instead"
-		unless $converter;
-	return $Converters{$major} = $converter;
+	my $problem;
+	if ( ! eval { require $file; 1 } ) {
+		my( $error ) = split /\n/, $@;
+		$error =~ s/\.\z//;
+		$problem = $error =~ /\ACan't locate \Q$file\E in \@INC/
+			? "needs $module, which is not installed. "
+				. "Install it from CPAN to use MultiMarkdown $major"
+			: "needs $module, which did not load ($error). "
+				. "Reinstalling it might fix that";
+		}
+	elsif ( ! $module->can( $function ) ) {
+		my $installed = defined $module->VERSION ? $module->VERSION : 'with no version';
+		$problem = "needs $module $minimum or later, but $installed is installed. "
+			. "Upgrade it from CPAN to use MultiMarkdown $major";
+		}
+
+	if ( defined $problem ) {
+		carp "multimarkdown_version <$version> $problem. Until then, "
+			. "Text::MultiMarkdown converts the text with its own MultiMarkdown 2 "
+			. "code, which ignores the options meant for $module";
+		return $Converters{$major} = undef;
+		}
+
+	return $Converters{$major} = $module->can( $function );
 	}
 
 sub multimarkdown {
