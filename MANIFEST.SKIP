@@ -88,9 +88,5 @@ Text-MultiMarkdown-.*
 ^cpan_tester_reports/
 ^AGENTS\.md
 ^CLAUDE\.md
-^XS-PLAN\.md
-^MultiMarkdown\.c$
-\.o$
-\.obj$
-\.bs$
+^PLAN\.md
 ^\.claude

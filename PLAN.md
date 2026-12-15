@@ -1,9 +1,9 @@
 # MultiMarkdown 6 and 7 support: where it stands and what's next
 
 Written 2026-12-15 to start a new session. The older `XS-PLAN.md`
-has the original analysis (XS vs FFI, the CMake question, the
+had the original analysis (XS vs FFI, the CMake question, the
 blockers), written when the XS code was going to live in this
-distribution.
+distribution. It was deleted; it is in commit `1cee80f` and before.
 
 ## Where things are
 
@@ -88,7 +88,7 @@ only the fallback was tested.
 6. In the XS distributions:
    * Check that the Linux, macOS, and Windows workflows pass. Each
      repository has them, but nobody has looked at the results.
-   * Known risks from `XS-PLAN.md`: MMD-7 is a beta; glibc-only
+   * Known risks from the old `XS-PLAN.md`: MMD-7 is a beta; glibc-only
      `PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP` may break musl (Alpine);
      the `kpsewhich` `popen` in MMD-7's `latex.c` was never fully
      read; process-global state (`srand`, static tables, messages on
