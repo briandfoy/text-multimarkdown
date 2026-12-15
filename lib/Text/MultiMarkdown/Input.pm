@@ -6,21 +6,17 @@ use Carp qw(croak);
 use Encode ();
 use Scalar::Util qw(openhandle);
 
-our $VERSION = '1.005';
+our $VERSION = '2.001';
 
 # Errors are about the caller's arguments, so Carp should report them
-# from the caller of these modules, not from here.
-our @CARP_NOT = qw(
-	Text::MultiMarkdown
-	Text::MultiMarkdown6::XS
-	Text::MultiMarkdown7::XS
-	);
+# from the caller of Text::MultiMarkdown, not from here.
+our @CARP_NOT = qw(Text::MultiMarkdown);
 
 =encoding utf8
 
 =head1 NAME
 
-Text::MultiMarkdown::Input - Read the text for the multimarkdown functions
+Text::MultiMarkdown::Input - Read the text for the multimarkdown function
 
 =head1 SYNOPSIS
 
@@ -31,10 +27,9 @@ Text::MultiMarkdown::Input - Read the text for the multimarkdown functions
 
 =head1 DESCRIPTION
 
-This is the shared code that turns the arguments of the
-C<multimarkdown> functions in L<Text::MultiMarkdown>,
-L<Text::MultiMarkdown6::XS>, and L<Text::MultiMarkdown7::XS> into a
-character string. It's for those modules, not for you.
+This is the code that turns the arguments of the C<multimarkdown>
+function in L<Text::MultiMarkdown> into a character string. It's for
+that module, not for you.
 
 =over 4
 

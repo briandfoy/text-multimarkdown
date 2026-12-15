@@ -1,14 +1,12 @@
 Revision history for Perl module Text::MultiMarkdown
 
-next
-	* Add Text::MultiMarkdown7::XS, which wraps the MultiMarkdown-7 C
-	library (7.0.0-beta.2). HTML and MMD output only.
-	* Add Text::MultiMarkdown6::XS, which wraps the MultiMarkdown-6 C
-	library (6.8.0) with the same interface.
+2.001 not yet released
 	* The multimarkdown_version option makes markdown hand the text to
 	Text::MultiMarkdown6::XS or Text::MultiMarkdown7::XS for 6 or 7.
-	* Add a multimarkdown function, with the same interface as the XS
-	modules' and the same version option.
+	Those wrap the MultiMarkdown-6 and MultiMarkdown-7 C libraries and
+	are separate distributions, so install the one you want.
+	* Add a multimarkdown function, which reads the text from a string,
+	a file, or a filehandle, and takes the same version option.
 
 1.005 2025-04-13T20:46:39Z
 	* require a newer version.pm for v5.10.1 tests
