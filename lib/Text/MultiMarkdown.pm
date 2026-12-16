@@ -906,9 +906,9 @@ sub _StripLinkDefinitions {
                           [ \t]*
                         (?:
                             (?<=\s)            # lookbehind for whitespace
-                            ["(]
+                            ["'(]
                             (.+?)            # title = $3
-                            [")]
+                            ["')]
                             [ \t]*
                         )?    # title is optional
 

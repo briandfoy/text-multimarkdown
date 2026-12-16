@@ -50,6 +50,7 @@ t/66-markup.t
 t/67-script.t
 t/68-input-errors.t
 t/69-generate-anchor.t
+t/70-link-definition-titles.t
 t/docs-maruku-unittest/abbreviations.html
 t/docs-maruku-unittest/abbreviations.text
 t/docs-maruku-unittest/alt.html
