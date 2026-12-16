@@ -68,9 +68,8 @@ subtest 'files' => sub {
 	( $output, $exit, $error ) = run_main( catfile( $dir, 'missing.md' ) );
 	like $error, qr/Cannot find file/, 'main dies for a missing file';
 
-	# A directory is readable, but reading it as a file fails
 	( $output, $exit, $error ) = run_main( $dir );
-	ok length $error, 'main dies for a directory';
+	like $error, qr/\Q$dir\E is a directory/, 'main dies for a directory';
 	};
 
 subtest 'standard input' => sub {

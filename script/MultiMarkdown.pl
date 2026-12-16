@@ -142,6 +142,9 @@ sub convert {
     if (scalar @fns) {
         foreach my $fn (@fns) {
             die("Cannot find file $fn") unless (-r $fn);
+            # Before Perl 5.38, close doesn't report that reading a
+            # directory failed, so check for one
+            die("$fn is a directory") if (-d $fn);
 
             my $fh;
             open($fh, '<', $fn) or die;

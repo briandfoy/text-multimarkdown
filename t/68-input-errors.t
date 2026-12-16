@@ -34,7 +34,9 @@ subtest 'directories' => sub {
 
 subtest 'invalid bytes from a filehandle' => sub {
 	my $bytes = "caf\xE9\n";
-	open my $fh, '<:raw', \$bytes or die "Could not open a string: $!";
+	# Perl 5.8 can't open a string with a layer, and a string's
+	# handle reads bytes without one
+	open my $fh, '<', \$bytes or die "Could not open a string: $!";
 	like error_from( 'UTF-8', filehandle => $fh ), qr/The text from the filehandle is not UTF-8/,
 		'bytes that are not UTF-8 are an error';
 	};
