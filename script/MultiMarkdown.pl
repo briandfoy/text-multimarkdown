@@ -80,47 +80,64 @@ L<Text::MultiMarkdown>, L<http://fletcherpenney.net/What_is_MultiMarkdown>
 
 =cut
 
-#### Check for command-line switches: #################
-my %cli_opts;
+use Config;
 use Getopt::Long;
-Getopt::Long::Configure('pass_through');
-GetOptions(\%cli_opts,
-    'version',
-    'shortversion',
-    'html4tags',
-    'help'
-);
-if ($cli_opts{'version'}) {     # Version info
-    print "\nThis is MultiMarkdown, version $Text::MultiMarkdown::VERSION.\n";
-    print "Copyright 2004 John Gruber\n";
-    print "Copyright 2006 Fletcher Penny\n";
-    print "Copyright 2008 Tomas Doran\n";
-    print "Parts contributed by several other people.";
-    print "http://fletcherpenney.net/MultiMarkdown/\n\n";
-    exit 0;
-}
-if ($cli_opts{'shortversion'}) {        # Just the version number string.
-    print $Text::MultiMarkdown::VERSION;
-    exit 0;
-}
-if ($cli_opts{'help'}) {
-    for my $dir (split m/:/, $ENV{PATH}) {
-	my $cmd = "$dir/perldoc";
-	exec($cmd, $0) if (-f $cmd and -x $cmd);
+
+# This file is a modulino: run as a program, it calls main with the
+# command-line arguments and exits with what main returns. Loaded with
+# require, it only defines the subroutines, so a test can call main
+# itself.
+sub main {
+    my (@args) = @_;
+
+    #### Check for command-line switches: #################
+    my %cli_opts;
+    Getopt::Long::Configure('pass_through');
+    {
+        local @ARGV = @args;
+        GetOptions(\%cli_opts,
+            'version',
+            'shortversion',
+            'html4tags',
+            'help'
+        );
+        @args = @ARGV;
     }
-    die "perldoc could not be found in your path - Cannot show help, sorry\n";
-}
-my $m;
-if ($cli_opts{'html4tags'}) {           # Use HTML tag style instead of XHTML
-    $m = Text::MultiMarkdown->new(empty_element_suffix => '>');
-}
-else {
-    $m = Text::MultiMarkdown->new;
+    if ($cli_opts{'version'}) {     # Version info
+        print "\nThis is MultiMarkdown, version $Text::MultiMarkdown::VERSION.\n";
+        print "Copyright 2004 John Gruber\n";
+        print "Copyright 2006 Fletcher Penny\n";
+        print "Copyright 2008 Tomas Doran\n";
+        print "Parts contributed by several other people.";
+        print "http://fletcherpenney.net/MultiMarkdown/\n\n";
+        return 0;
+    }
+    if ($cli_opts{'shortversion'}) {        # Just the version number string.
+        print $Text::MultiMarkdown::VERSION;
+        return 0;
+    }
+    if ($cli_opts{'help'}) {
+        for my $dir (split m/\Q$Config{path_sep}\E/, $ENV{PATH}) {
+            my $cmd = "$dir/perldoc";
+            exec($cmd, $0) if (-f $cmd and -x $cmd);
+        }
+        die "perldoc could not be found in your path - Cannot show help, sorry\n";
+    }
+    my $m;
+    if ($cli_opts{'html4tags'}) {           # Use HTML tag style instead of XHTML
+        $m = Text::MultiMarkdown->new(empty_element_suffix => '>');
+    }
+    else {
+        $m = Text::MultiMarkdown->new;
+    }
+
+    print convert($m, @args);
+    return 0;
 }
 
-sub main {
-    my (@fns) = @_;
-    
+sub convert {
+    my ($m, @fns) = @_;
+
     my $f;
     if (scalar @fns) {
         foreach my $fn (@fns) {
@@ -134,10 +151,10 @@ sub main {
     }
     else { # STDIN
         local $/;               # Slurp the whole file
-        $f = <>;
+        $f = <STDIN>;
     }
-    
+
     return $m->markdown($f);
 }
 
-print main(@ARGV) unless caller();
+exit main(@ARGV) unless caller();
