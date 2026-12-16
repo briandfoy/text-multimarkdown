@@ -23,6 +23,10 @@ Quoted[^quote].
     > A quotation.
 HERE
 	like $html, qr/<blockquote>/, 'a footnote can end with a block quote';
+
+	$html = convert( "Some text\n\n</footnote> after\n" );
+	like $html, qr{<p></footnote> after</p>},
+		'a paragraph that starts with a closing footnote tag keeps its <p>';
 	};
 
 subtest 'metadata' => sub {

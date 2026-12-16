@@ -118,6 +118,10 @@ instead, which wrap Fletcher Penney's C libraries for those versions.
 The three give different output and take different options; see
 L</multimarkdown_version>.
 
+The pure Perl MultiMarkdown 2 code is the legacy part of this module,
+and it is mostly kept as it is. For the newer MultiMarkdown features,
+set C<multimarkdown_version> to 6 or 7.
+
 =head2 Options
 
 MultiMarkdown supports a number of options to its processor which
@@ -709,7 +713,6 @@ sub _Markdown {
     # MMD Only
     # This must follow _UnescapeSpecialChars
     $text = $self->_UnescapeWikiWords($text);
-    $text = $self->_FixFootnoteParagraphs($text) unless $self->{disable_footnotes};  # TODO: remove. Doesn't make any difference to test suite pass/failure
     $text .= $self->_PrintFootnotes() unless $self->{disable_footnotes};
     $text .= $self->_PrintMarkdownBibliography() unless $self->{disable_bibliography};
 
@@ -1159,15 +1162,6 @@ sub _DoFootnotes {
         }
         $result;
     }xsge;
-
-    return $text;
-}
-
-# TODO: remove. Doesn't make any difference to test suite pass/failure
-sub _FixFootnoteParagraphs {
-    my ($self, $text) = @_;
-
-    $text =~ s(^<p></footnote>)(</footnote>)gm;
 
     return $text;
 }

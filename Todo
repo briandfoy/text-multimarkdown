@@ -2,7 +2,6 @@ Todo pre 1.0.23:
     . Tests for $footnote =~ s/^glossary:\s*//i
     . Re-merge Movable Type and Bloxom compatibility to the scripts, and add 
       tests.
-    . Re-write this Todo list.
 
 Todo pre 1.0.24:
     . Make Markdown.pl and MultiMarkdown.pl warn if unexpected options are 
@@ -23,11 +22,3 @@ Todo pre 1.0.25:
 Todo pre 1.0.26:
    . Integrate maruku (ruby port) test cases properly, and go looking for 
      more.
-     
-Todo pre 1.1:
-   . Either remove Text::MultiMarkdown::_FixFootnoteParagraphs or add tests to
-     exercise it. Currently, removing it doesn't affect any test.
-   . Build a parse tree when parsing (which can be returned), rather than just
-     using strings. This would make the output format much more flexible, and
-     would remove a load of nasty hacks which escape, then un-escape things
-     again whist processing..
