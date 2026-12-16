@@ -29,6 +29,7 @@ t/14-unicode.t
 t/16-headingsinlists.t
 t/17-olulreportedonlist.t
 t/18-codespanextra.t
+t/19-fenced-code-blocks.t
 t/20-fulldocs-text-multimarkdown.t
 t/22-fulldocs-multimarkdown-todo.t
 t/23-afulldocs-multimarkdown.t

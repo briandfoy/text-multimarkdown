@@ -544,6 +544,9 @@ sub _Markdown {
     # MMD only. Strip out MetaData
     $text = $self->_ParseMetaData($text) if ($self->{use_metadata} || $self->{strip_metadata});
 
+    # MMD only. Must come before anything else interprets block-level syntax
+    $text = $self->_DoFencedCodeBlocks($text);
+
     # Turn block-level HTML blocks into hash entries
     $text = $self->_HashHTMLBlocks($text, {interpret_markdown_on_attribute => 1});
 
@@ -577,6 +580,32 @@ sub _Markdown {
         return $self->_textMetaData() . $text . "\n";
     }
 
+}
+
+# Fenced code blocks: a line of three or more backticks or tildes opens
+# the block, and a line of at least as many of the same character
+# closes it. The result is hashed so later passes leave it alone.
+sub _DoFencedCodeBlocks {
+    my ($self, $text) = @_;
+
+    $text =~ s{
+        ^[ ]{0,3} ((`|~)\2{2,}) [^`\n]* \n   # $1 = opening fence, $2 = fence char
+        (.*?)                                # $3 = the code
+        ^[ ]{0,3} \1\2* [ \t]* (?:\n|\z)     # closing fence
+    }{
+        my $code = $3;
+        $code = $self->_EncodeCode($code);
+        $code =~ s/\A\n+//;
+        $code =~ s/\n+\z//;
+
+        my $block = "<pre><code>$code\n</code></pre>";
+        my $key   = Text::Markdown::_md5_utf8($block);
+        $self->{_html_blocks}{$key} = $block;
+
+        "\n\n$key\n\n";
+    }egmsx;
+
+    return $text;
 }
 
 #
