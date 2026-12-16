@@ -42,6 +42,14 @@ t/38-self_url.t
 t/40-input.t
 t/60-version-dispatch.t
 t/61-xs-unavailable.t
+t/62-xs-available.t
+t/63-markdown-arguments.t
+t/64-constructor-options.t
+t/65-no-unidecode.t
+t/66-markup.t
+t/67-script.t
+t/68-input-errors.t
+t/69-generate-anchor.t
 t/docs-maruku-unittest/abbreviations.html
 t/docs-maruku-unittest/abbreviations.text
 t/docs-maruku-unittest/alt.html

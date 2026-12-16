@@ -1,6 +1,15 @@
-Copyright (c) 2004, John Gruber  
-<http://daringfireball.net/>  
+BSD 3-Clause License
+
+Original Code Copyright (c) 2003-2004 John Gruber
+<http://daringfireball.net/>
 All rights reserved.
+
+MultiMarkdown changes Copyright (c) 2005-2006 Fletcher T. Penney
+<http://fletcher.freeshell.org/>
+All rights reserved.
+
+Text::MultiMarkdown changes Copyright (c) 2006-2009 Darren Kulp
+<http://kulp.ch> and Tomas Doran <http://www.bobtfish.net>
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are

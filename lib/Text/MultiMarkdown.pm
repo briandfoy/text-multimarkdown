@@ -1,3 +1,44 @@
+# This file is available under the 3-clause BSD license
+# (SPDX-License-Identifier: BSD-3-Clause).
+#
+# Original Code Copyright (c) 2003-2004 John Gruber
+# <http://daringfireball.net/>
+# All rights reserved.
+#
+# MultiMarkdown changes Copyright (c) 2005-2006 Fletcher T. Penney
+# <http://fletcher.freeshell.org/>
+# All rights reserved.
+#
+# Text::MultiMarkdown changes Copyright (c) 2006-2009 Darren Kulp
+# <http://kulp.ch> and Tomas Doran <http://www.bobtfish.net>
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are
+# met:
+#
+# * Redistributions of source code must retain the above copyright notice,
+#   this list of conditions and the following disclaimer.
+#
+# * Redistributions in binary form must reproduce the above copyright
+#   notice, this list of conditions and the following disclaimer in the
+#   documentation and/or other materials provided with the distribution.
+#
+# * Neither the name "Markdown" nor the names of its contributors may
+#   be used to endorse or promote products derived from this software
+#   without specific prior written permission.
+#
+# This software is provided by the copyright holders and contributors "as
+# is" and any express or implied warranties, including, but not limited
+# to, the implied warranties of merchantability and fitness for a
+# particular purpose are disclaimed. In no event shall the copyright owner
+# or contributors be liable for any direct, indirect, incidental, special,
+# exemplary, or consequential damages (including, but not limited to,
+# procurement of substitute goods or services; loss of use, data, or
+# profits; or business interruption) however caused and on any theory of
+# liability, whether in contract, strict liability, or tort (including
+# negligence or otherwise) arising in any way out of the use of this
+# software, even if advised of the possibility of such damage.
+
 require 5.008_000;
 use utf8;
 
@@ -70,18 +111,6 @@ easy-to-write structured text format into HTML. Markdown's text format
 is most similar to that of plain text email, and supports features such
 as headers, *emphasis*, code blocks, blockquotes, and links.
 
-Markdown's syntax is designed not as a generic markup language, but
-specifically to serve as a front-end to (X)HTML. You can use span-level
-HTML tags anywhere in a Markdown document, and you can use block level
-HTML tags (C<< <div> >>, C<< <table> >> etc.). Note that by default
-Markdown isn't interpreted in HTML block-level elements, unless you add
-a C<markdown="1"> attribute to the element. See L<Text::Markdown> for
-details.
-
-This module implements the MultiMarkdown markdown syntax extensions from:
-
-    http://fletcherpenney.net/multimarkdown/
-
 By itself, this module is a pure Perl port of MultiMarkdown 2. With
 the C<multimarkdown_version> option set to 6 or 7, it hands the text
 to L<Text::MultiMarkdown6::XS> or L<Text::MultiMarkdown7::XS>
@@ -89,31 +118,12 @@ instead, which wrap Fletcher Penney's C libraries for those versions.
 The three give different output and take different options; see
 L</multimarkdown_version>.
 
-=head1 SYNTAX
-
-For more information about (original) Markdown's syntax, see:
-
-    http://daringfireball.net/projects/markdown/
-
-This module implements MultiMarkdown, which is an extension to Markdown..
-
-The extension is documented at:
-
-    http://fletcherpenney.net/multimarkdown/
-
-and borrows from php-markdown, which lives at:
-
-    http://michelf.com/projects/php-markdown/extra/
-
-This documentation is going to be moved/copied into this module for
-clearer reading in a future release..
-
 =head2 Options
 
 MultiMarkdown supports a number of options to its processor which
-control the behaviour of the output document.
+control the behavior of the output.
 
-These options can be supplied to the constructor, on in a hash with
+These options can be supplied to the constructor, or in a hash with
 the individual calls to the markdown method. See the synopsis for
 examples of both of the above styles.
 
@@ -123,7 +133,7 @@ The options for the processor are:
 
 =item bibliography_title
 
-The title of the generated bibliography, defaults to 'Bibliography'.
+The title of the generated bibliography, defaults to C<Bibliography>.
 
 =item disable_bibliography
 
@@ -171,25 +181,17 @@ Turn off for compatibility with the original markdown.
 
 Which MultiMarkdown converts the text. With C<6> or C<7> (or a 6.x or
 7.x version), this module hands the text to L<Text::MultiMarkdown6::XS>
-or L<Text::MultiMarkdown7::XS>, which wrap the official C libraries,
-and the other options are that module's options instead of these;
-an option it doesn't know is an error. Those modules are separate
-distributions, so install the one you want. If the one for the
-version isn't installed, or doesn't load, or is too old, this module
-warns, once for each version, with what's wrong and what to install.
-Then it converts the text itself, and ignores the options meant for
-the XS module. With no version, or one below
-6, this module converts the text itself, as it always has. Other
-versions are an error.
+or L<Text::MultiMarkdown7::XS>, which wrap the official C libraries, and
+might each support additional options.
 
 =item strip_metadata
 
 If true, any metadata in the input document is removed from the output
-document (note - does not take effect in complete document format).
+document. This does not take effect in complete document format.
 
 =item tab_width
 
-Controls indent width in the generated markup, defaults to 4
+Controls the indent width in the output, defaults to 4
 
 =item transliterated_ids
 
@@ -206,21 +208,21 @@ C<transliterated_ids> when true. The default is false.
 
 =item use_metadata
 
-Controls the metadata options below.
+Controls the L</Metadata> options.
 
 =back
 
 =head2 Metadata
 
-MultiMarkdown supports the concept of 'metadata', which allows you to
-specify a number of formatting options within the document itself.
+MultiMarkdown supports the concept of "metadata", which allows you to
+specify some formatting options within the document itself.
 Metadata should be placed in the top few lines of a file, on value per
-line as colon separated key/value pairs. The metadata should be
+line as colon-separated key/value pairs. The metadata should be
 separated from the document with a blank line.
 
 Most metadata keys are also supported as options to the constructor,
 or options to the markdown method itself. (Note, as metadata, keys
-contain space, whereas options the keys are underscore separated.)
+contain spaces, whereas option keys are underscore-separated.)
 
 You can attach arbitrary metadata to a document, which is output in
 HTML C<< <META> >> tags if unknown, see F<t/11-document_format.t> for
@@ -232,29 +234,29 @@ These are the known metadata keys:
 
 =item document_format
 
-If set to 'complete', MultiMarkdown will render an entire xHTML page,
+If set to C<complete>, MultiMarkdown will render an entire xHTML page,
 otherwise it will render a document fragment
 
 =over 4
 
 =item base url
 
-This is the base URL for referencing wiki pages. In this is not
+This is the base URL for referencing wiki pages. If this is not
 supplied, all wiki links are relative.
 
 =item css
 
-Sets a CSS file for the file, if in 'complete' document format.
+Sets a CSS file for the file, if in C<complete> document format.
 
 =item title
 
-Sets the page title, if in 'complete' document format.
+Sets the page title, if in C<complete> document format.
 
 =back
 
 =item use wikilinks
 
-If set to '1' or 'on', causes links that are WikiWords to
+If set to C<1> or C<on>, causes links that are WikiWords to
 automatically be processed into links.
 
 =back
@@ -265,7 +267,7 @@ automatically be processed into links.
 
 =item new
 
-A simple constructor, see the SYNTAX and OPTIONS sections for more information.
+See L</Options> section for more information.
 
 =cut
 
@@ -289,6 +291,7 @@ BEGIN {
 
 sub new {
     my ($class, %args) = @_;
+    $class = ref $class if ref $class;
 
 	my %p = ( %defaults, %args );
 
@@ -305,7 +308,7 @@ sub new {
     # args keeps only what the caller gave, for the XS modules, which
     # don't take this module's defaults
     my $self = { params => \%p, args => { %args } };
-    bless $self, ref($class) || $class;
+    bless $self, $class;
     return $self;
 }
 
@@ -1696,91 +1699,60 @@ sub _PrintMarkdownBibliography {
 
 =back
 
-=head1 BUGS
+=head1 SEE ALSO
 
-Open an issue in the GitHub repo:
+=over 4
 
-	https://github.com/briandfoy/text-multimarkdown/issues
+=item * Markdown's original syntax, L<http://daringfireball.net/projects/markdown/>
 
-Please include with your report: (1) the example input; (2) the output
-you expected; (3) the output Markdown actually produced.
+=item * The MultiMarkdown extension, L<http://fletcherpenney.net/multimarkdown/>
 
-=head1 VERSION HISTORY
+=item * php-markdown, which MultiMarkdown borrows from, L<http://michelf.com/projects/php-markdown/extra/>
 
-See the Changes file for detailed release notes for this version.
+=back
 
 =head1 AUTHOR
 
 =over 4
 
-=item * John Gruber http://daringfireball.net/
+=item * Markdown is from John Gruber L<http://daringfireball.net/>
 
-=item * PHP port and other contributions by Michel Fortin http://michelf.com/
+=item * MultiMarkdown by Fletcher Penney L<http://fletcher.freeshell.org/>
 
-=item * MultiMarkdown changes by Fletcher Penney http://fletcher.freeshell.org/
+=item * L<Text::MultiMarkdown> (this module) by Darren Kulp (L<http://kulp.ch/>) (based on L<Text::Markdown> by Sebastian Riedel)
 
-=item * CPAN Module Text::MultiMarkdown (based on Text::Markdown by Sebastian Riedel) originally by Darren Kulp (http://kulp.ch/)
+=item * Formerly maintained by Tomas Doran L<http://www.bobtfish.net/>
 
-=item * This module was maintained by: Tomas Doran http://www.bobtfish.net/
-
-=item * This module is currently maintained by brian d foy
+=item * Currently maintained by brian d foy, C<< <briandfoy@pobox.com> >>
 
 =back
 
-=head1 THIS DISTRIBUTION
+=head1 SOURCE AVAILABILITY
 
-Please note that this distribution is a fork of Fletcher Penny's MultiMarkdown project,
-and it I<is not> in any way blessed by him.
+This source is in GitHub:
 
-Whilst this code aims to be compatible with the original MultiMarkdown (and incorporates
-and passes the MultiMarkdown test suite) whilst fixing a number of bugs in the original -
-there may be differences between the behaviour of this module and MultiMarkdown. If you find
-any differences where you believe Text::MultiMarkdown behaves contrary to the MultiMarkdown spec,
-please report them as bugs.
+	https://github.com/briandfoy/text-multimarkdown
 
-=head1 SOURCE CODE
+The XS modules, L<Text::MultiMarkdown6::XS> and L<Text::MultiMarkdown7::XS>,
+are in their own repositories:
 
-You can find the source code repository for L<Text::Markdown> and L<Text::MultiMarkdown>
-on GitHub at <http://github.com/bobtfish/text-markdown>.
+	https://github.com/briandfoy/text-multimarkdown6-xs
+	https://github.com/briandfoy/text-multimarkdown7-xs
 
 =head1 COPYRIGHT AND LICENSE
 
 Original Code Copyright (c) 2003-2004 John Gruber
-<http://daringfireball.net/>
+L<http://daringfireball.net/>
 All rights reserved.
 
 MultiMarkdown changes Copyright (c) 2005-2006 Fletcher T. Penney
-<http://fletcher.freeshell.org/>
+L<http://fletcher.freeshell.org/>
 All rights reserved.
 
 Text::MultiMarkdown changes Copyright (c) 2006-2009 Darren Kulp
-<http://kulp.ch> and Tomas Doran <http://www.bobtfish.net>
+L<http://kulp.ch> and Tomas Doran L<http://www.bobtfish.net>
 
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-* Redistributions of source code must retain the above copyright notice,
-  this list of conditions and the following disclaimer.
-
-* Redistributions in binary form must reproduce the above copyright
-  notice, this list of conditions and the following disclaimer in the
-  documentation and/or other materials provided with the distribution.
-
-* Neither the name "Markdown" nor the names of its contributors may
-  be used to endorse or promote products derived from this software
-  without specific prior written permission.
-
-This software is provided by the copyright holders and contributors "as
-is" and any express or implied warranties, including, but not limited
-to, the implied warranties of merchantability and fitness for a
-particular purpose are disclaimed. In no event shall the copyright owner
-or contributors be liable for any direct, indirect, incidental, special,
-exemplary, or consequential damages (including, but not limited to,
-procurement of substitute goods or services; loss of use, data, or
-profits; or business interruption) however caused and on any theory of
-liability, whether in contract, strict liability, or tort (including
-negligence or otherwise) arising in any way out of the use of this
-software, even if advised of the possibility of such damage.
+This module is available under the 3-clause BSD license. Its text is
+in the I<LICENSE> file and in a comment at the top of this file.
 
 =cut

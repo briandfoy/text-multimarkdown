@@ -71,8 +71,8 @@ Copyright 2008 Tomas Doran
 The manpage was written by Gunnar Wolf <gwolf@debian.org> for its use
 in Debian systems, but can be freely used elsewhere.
 
-For full licensing information, please refer to
-Text::MultiMarkdown.pm's full documentation.
+It is available under the 3-clause BSD license. For the full license,
+see the I<LICENSE> file.
 
 =head1 SEE ALSO
 
