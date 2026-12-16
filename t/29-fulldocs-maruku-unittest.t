@@ -19,7 +19,7 @@ my @files = sort( get_files($docsdir) );
 my %different = map { $_ => 1 } qw(
 	abbreviations bug_def bug_table code entities escaping extra_dl
 	extra_header_id extra_table1 footnotes headers hrule html2 ie images
-	images2 inline_html links list2 list4 lists lists11 lists7 lists7b
+	images2 inline_html list2 list4 lists lists11 lists7 lists7b
 	lists8 lists9 lists_after_paragraph lists_ol loss misc_sw smartypants
 	syntax_hl table_attributes test xml
 	);

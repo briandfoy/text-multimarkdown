@@ -88,7 +88,8 @@ sub slurp {
 # thing compares equal without HTML::Tidy: tags with sorted, double
 # quoted attributes, text with entities decoded and runs of whitespace
 # collapsed, and no whitespace next to tags. Text in pre keeps its
-# whitespace, except at the end.
+# whitespace, except at the end. Then <, >, &, and in attributes ",
+# are encoded again, so text can't look like a tag.
 sub canonical_html {
 	my ($html) = @_;
 	require HTML::Entities;
@@ -101,7 +102,9 @@ sub canonical_html {
 		start_h => [ sub {
 			my ($tag, $attr) = @_;
 			$in_pre++ if $tag eq 'pre';
-			push @out, "<$tag" . join( '', map { qq{ $_="$attr->{$_}"} } sort keys %$attr ) . '>';
+			push @out, "<$tag" . join( '',
+				map { ' ' . $_ . '="' . HTML::Entities::encode_entities( $attr->{$_}, '<>&"' ) . '"' }
+				sort keys %$attr ) . '>';
 			}, 'tagname, attr' ],
 		end_h => [ sub {
 			my ($tag) = @_;
@@ -112,11 +115,11 @@ sub canonical_html {
 			my $text = HTML::Entities::decode_entities( $_[0] );
 			if ($in_pre) {
 				$text =~ s/\s+\z//;
-				push @out, $text;
+				push @out, HTML::Entities::encode_entities( $text, '<>&' );
 				}
 			else {
 				$text =~ s/\s+/ /g;
-				push @out, $text if $text =~ /\S/;
+				push @out, HTML::Entities::encode_entities( $text, '<>&' ) if $text =~ /\S/;
 				}
 			}, 'text' ],
 		);

@@ -15,6 +15,18 @@ subtest 'sanity' => sub {
 	can_ok $class, @methods;
 	};
 
+# These use python-markdown2 extras, or its footnote markup, that this
+# module doesn't have, or they show bugs that aren't fixed yet.
+# Anything here that starts passing shows up as a passing TODO test.
+my %different = map { $_ => 1 } qw(
+	basic_safe_mode basic_safe_mode_escape code_safe_emphasis
+	emacs_head_vars emacs_tail_vars footnotes footnotes_letters
+	footnotes_markup footnotes_safe_mode_escape
+	issue2_safe_mode_borks_markup link_patterns link_patterns_double_hit
+	link_patterns_edge_cases mismatched_footnotes syntax_color
+	tricky_anchors
+	);
+
 subtest 'files' => sub {
 	tidy();
 
@@ -29,10 +41,8 @@ subtest 'files' => sub {
 
 	foreach my $file ( @files ) {
 		subtest $file => sub {
-			TODO: {
-				local $TODO = 'Not many of the python markdown tests pass, but they ran off and did their own thing';
-				run_tests( $m, $docsdir, $file );
-				}
+			local $TODO = 'python-markdown2 does this differently' if $different{$file};
+			run_tests( $m, $docsdir, $file );
 			};
 		}
 	};
