@@ -1,12 +1,7 @@
 Todo pre 1.0.23:
     . Tests for $footnote =~ s/^glossary:\s*//i
-    . Tests for $footnote_closing_tag
-    . Add an option to Text::Markdown to have original brand markdown style 
-      emphasis within words support.
     . Re-merge Movable Type and Bloxom compatibility to the scripts, and add 
       tests.
-    . Need a dingus, write a small / demo app then ask the catalyst guys to 
-      host?
     . Re-write this Todo list.
 
 Todo pre 1.0.24:
@@ -14,8 +9,6 @@ Todo pre 1.0.24:
       used, and also have docs on what options are available. Expose the other
       module options in the scripts.
     . http://rt.cpan.org/Ticket/Display.html?id=33443
-    . More tests in t/15inlinehtmldoesnoturnoffmarkdown.t, I bet turning this 
-      feature on breaks things.
     . Document the markdown (and multimarkdown) syntaxes in the module 
       properly.
 
@@ -28,12 +21,8 @@ Todo pre 1.0.25:
         18.1   0.209  0.791      3   0.0696 0.2637  Text::MultiMarkdown::_HashHTMLBlocks
 
 Todo pre 1.0.26:
-   . Have a look at extra features in 
-     http://code.google.com/p/python-markdown2/wiki/Extras and put anything 
-     we consider useful on the roadmap.
    . Integrate maruku (ruby port) test cases properly, and go looking for 
      more.
-   . Make a Text::Markdown::Extra with the Markdown extra features?
      
 Todo pre 1.1:
    . Either remove Text::MultiMarkdown::_FixFootnoteParagraphs or add tests to
